@@ -611,8 +611,10 @@ $('snd').onclick=()=>{mute=!mute;$('snd').setAttribute('aria-pressed',!mute);if(
 /* ───── Поделиться. Ссылка ведёт на сам проект, чтобы друг порвал свой пакетик. Адрес вида #n-17 по-прежнему открывает конкретную карточку ───── */
 const HOME=window.claude?'https://claude.ai/artifact/PfDtMpuTE5bigzzihwus14':location.origin+location.pathname.replace(/index\.html$/,'');
 const say=()=>`Моё предсказание на 2027: ${LIST[pick]}`,link=()=>HOME;
+// у каждой карточки есть своя страничка с картинкой для превью: N/ — вертикальная для Телеграма, N/w/ — широкая для Вотсапа и Линкедина. Обе открывают проект
+const cardLink=w=>window.claude?HOME:HOME+(pick+1)+(w?'/w/':'/');
 const NET=[['Телеграм','share_telegram',(t,u)=>`https://t.me/share/url?url=${u}&text=${t}`],['Вотсап','share_whatsapp',(t,u)=>`https://wa.me/?text=${t}%0A${u}`],['Линкедин','share_linkedin',(t,u)=>`https://www.linkedin.com/feed/?shareActive=true&text=${t}%0A${u}`]];
-function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say()),u=encodeURIComponent(link());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,id,f])=>`<a data-goal="${id}" href="${f(t,u)}" target="_blank" rel="noopener">${n}</a>`).join('')}}
+function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,id,f])=>`<a data-goal="${id}" href="${f(t,encodeURIComponent(cardLink(id!=='share_telegram')))}" target="_blank" rel="noopener">${n}</a>`).join('')}}
 $('share').onclick=async()=>{hit('share_click');
  // на своём хостинге телефон сразу открывает системное меню с картинкой
  if(!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([await story()],NAME,{type:'image/png'}),d={files:[file],text:say()+'\n'+link()};if(navigator.canShare(d)){await navigator.share(d);hit('share_phone');return}}catch(e){if(e.name==='AbortError')return}}
