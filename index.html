@@ -581,6 +581,11 @@ function step(t){
  bits=bits.filter(b=>b.y<vh+30);for(const b of bits){b.vy+=620*b.d*dt;b.vx*=1-1.1*dt;if(b.vy>330)b.vy=lerp(b.vy,330*b.d,dt*4);b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.w*dt;b.f+=b.fw*dt;const q=BIT[b.c][b.k],z=b.s/12*48;fc.save();fc.translate(b.x,b.y);fc.rotate(b.r);fc.scale(1,Math.cos(b.f));fc.drawImage(q.c,-z/2,-z/2,z,z);fc.restore()}
 }
 
+/* ───── Статистика: Яндекс Метрика. Пока YM = 0, ничего не загружается и не отправляется ───── */
+const YM=116005622;
+if(YM){window.ym=window.ym||function(){(ym.a=ym.a||[]).push(arguments)};ym.l=Date.now();const e=document.createElement('script');e.async=true;e.src='https://mc.yandex.ru/metrika/tag.js?id='+YM;document.head.append(e);ym(YM,'init',{clickmap:false,trackLinks:true,accurateTrackBounce:true,webvisor:false})}
+const hit=(id,p)=>{if(YM)try{ym(YM,'reachGoal',id,p)}catch{}};
+
 /* ───── Сценарий ───── */
 let guest=false,seen=[];try{seen=JSON.parse(localStorage.getItem('fortune27')||'[]').filter(n=>n>0&&n<=TOTAL)}catch{}
 function choose(){const all=LIST.map((_,i)=>i),fresh=all.filter(i=>!seen.includes(i+1)),pool=fresh.length?fresh:all.filter(i=>i!==pick);return pool[Math.floor(Math.random()*pool.length)]}
@@ -589,7 +594,7 @@ const nb=s=>s.replace(/(^|[\s«])([а-яёa-z]{1,2}) (?=\S)/gi,'$1$2\u00a0').rep
 function fill(){const n=pick+1,rare=RARE.includes(n);card.classList.toggle('rare',rare);$('txt').textContent=nb(LIST[pick]).replace(/-/g,'-\u2060');$('kind').textContent=rare?'Редкое':'2027';$('num').textContent=`${n} из ${TOTAL}`;face();return[n,rare]}
 function begin(d){if(phase!=='idle')return;phase='tear';dir=d;pick=choose();$('stage').classList.add('quiet')}
 function open(t){
- phase='open';t0=t;p=1;auto=false;rip(0);const[n,rare]=fill();if(!guest&&!seen.includes(n))seen.push(n);try{localStorage.setItem('fortune27',JSON.stringify(seen))}catch{}
+ phase='open';t0=t;p=1;auto=false;rip(0);const[n,rare]=fill();if(!guest)hit('open_pack',{card:n,rare});if(!guest&&!seen.includes(n))seen.push(n);try{localStorage.setItem('fortune27',JSON.stringify(seen))}catch{}
  $('again').textContent=guest?'Открыть свою':'Открыть ещё одну';$('got').textContent=guest?'Это предсказание тебе прислали':seen.length>=TOTAL?`Собраны все ${TOTAL}. Год точно твой`:'';
  btn.style.display='none';card.style.visibility='visible';chime(rare);try{navigator.vibrate?.(rare?[20,40,60]:25)}catch{}
  if(!calm){flying={x:cx,y:cy,vx:dir*260,vy:-620,r:0,w:dir*2.4};for(let i=0;i<(rare?130:85);i++)bit(cx+rnd(-W/2,W/2),cy-H/2+T,rnd(-2.5,-.64),rnd(300,1150))}
@@ -606,18 +611,20 @@ $('snd').onclick=()=>{mute=!mute;$('snd').setAttribute('aria-pressed',!mute);if(
 /* ───── Поделиться. Ссылка ведёт на сам проект, чтобы друг порвал свой пакетик. Адрес вида #n-17 по-прежнему открывает конкретную карточку ───── */
 const HOME=window.claude?'https://claude.ai/artifact/PfDtMpuTE5bigzzihwus14':location.origin+location.pathname.replace(/index\.html$/,'');
 const say=()=>`Моё предсказание на 2027: ${LIST[pick]}`,link=()=>HOME;
-const NET=[['Телеграм',(t,u)=>`https://t.me/share/url?url=${u}&text=${t}`],['Вотсап',(t,u)=>`https://wa.me/?text=${t}%0A${u}`],['Линкедин',(t,u)=>`https://www.linkedin.com/feed/?shareActive=true&text=${t}%0A${u}`]];
-function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say()),u=encodeURIComponent(link());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,f])=>`<a href="${f(t,u)}" target="_blank" rel="noopener">${n}</a>`).join('')}}
-$('share').onclick=async()=>{
+const NET=[['Телеграм','share_telegram',(t,u)=>`https://t.me/share/url?url=${u}&text=${t}`],['Вотсап','share_whatsapp',(t,u)=>`https://wa.me/?text=${t}%0A${u}`],['Линкедин','share_linkedin',(t,u)=>`https://www.linkedin.com/feed/?shareActive=true&text=${t}%0A${u}`]];
+function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say()),u=encodeURIComponent(link());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,id,f])=>`<a data-goal="${id}" href="${f(t,u)}" target="_blank" rel="noopener">${n}</a>`).join('')}}
+$('share').onclick=async()=>{hit('share_click');
  // на своём хостинге телефон сразу открывает системное меню с картинкой
- if(!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([await story()],NAME,{type:'image/png'}),d={files:[file],text:say()+'\n'+link()};if(navigator.canShare(d)){await navigator.share(d);return}}catch(e){if(e.name==='AbortError')return}}
+ if(!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([await story()],NAME,{type:'image/png'}),d={files:[file],text:say()+'\n'+link()};if(navigator.canShare(d)){await navigator.share(d);hit('share_phone');return}}catch(e){if(e.name==='AbortError')return}}
  panel(true);$('nets').firstChild.focus({preventScroll:true})};
 $('dim').onclick=$('close').onclick=()=>{panel(false);$('share').focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('shot').hidden)$('shot').hidden=true;else if(!$('panel').hidden){panel(false);$('share').focus()}}});
 /* Подпись автора сама выглядывает один раз, когда открылась первая карточка */
 let peeked=false;
 function peek(){if(peeked)return;peeked=true;setTimeout(()=>{$('by').classList.add('hi');setTimeout(()=>$('by').classList.remove('hi'),3500)},700)}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('copy').textContent='Ссылка скопирована'}catch{$('copy').textContent='Не получилось скопировать'}};
+$('nets').onclick=e=>{const a=e.target.closest('a');if(a)hit(a.dataset.goal)};
+$('by').onclick=()=>hit('author');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());hit('copy_link');$('copy').textContent='Ссылка скопирована'}catch{$('copy').textContent='Не получилось скопировать'}};
 
 /* ───── Картинка для сторис 1080×1920 ───── */
 function story(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');g.fillStyle=BG;g.fillRect(0,0,1080,1920);
@@ -631,7 +638,7 @@ let saver=null;const NAME='predskazanie-2027.png';
 if(window.claude?.use)claude.use('downloads').then(d=>{if(d)saver=b=>d.save({filename:NAME,data:b})}).catch(()=>{});
 else saver=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=NAME;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 // где скачивание недоступно, показываем картинку: на телефоне её можно сохранить долгим нажатием
-$('save').onclick=async()=>{const b=await story();if(saver){try{await saver(b)}catch{}return}URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus()};
+$('save').onclick=async()=>{hit('download');const b=await story();if(saver){try{await saver(b)}catch{}return}URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus()};
 $('sx').onclick=()=>{$('shot').hidden=true;$('save').focus()};
 
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({pick,guest,done:phase==='done'}));
