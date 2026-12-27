@@ -615,10 +615,7 @@ const say=()=>`Моё предсказание на 2027: ${LIST[pick]}`,link=()
 const cardLink=w=>window.claude?HOME:HOME+(pick+1)+(w?'/w/':'/');
 const NET=[['Телеграм','share_telegram',(t,u)=>`https://t.me/share/url?url=${u}&text=${t}`],['Вотсап','share_whatsapp',(t,u)=>`https://wa.me/?text=${t}%0A${u}`],['Линкедин','share_linkedin',(t,u)=>`https://www.linkedin.com/feed/?shareActive=true&text=${t}%0A${u}`]];
 function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,id,f])=>`<a data-goal="${id}" href="${f(t,encodeURIComponent(cardLink(id!=='share_telegram')))}" target="_blank" rel="noopener">${n}</a>`).join('')}}
-$('share').onclick=async()=>{hit('share_click');
- // на своём хостинге телефон сразу открывает системное меню с картинкой
- if(!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([await story()],NAME,{type:'image/png'}),d={files:[file],text:say()+'\n'+link()};if(navigator.canShare(d)){await navigator.share(d);hit('share_phone');return}}catch(e){if(e.name==='AbortError')return}}
- panel(true);$('nets').firstChild.focus({preventScroll:true})};
+$('share').onclick=()=>{hit('share_click');panel(true);$('nets').firstChild.focus({preventScroll:true})};
 $('dim').onclick=$('close').onclick=()=>{panel(false);$('share').focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('shot').hidden)$('shot').hidden=true;else if(!$('panel').hidden){panel(false);$('share').focus()}}});
 /* Подпись автора сама выглядывает один раз, когда открылась первая карточка */
@@ -640,7 +637,11 @@ let saver=null;const NAME='predskazanie-2027.png';
 if(window.claude?.use)claude.use('downloads').then(d=>{if(d)saver=b=>d.save({filename:NAME,data:b})}).catch(()=>{});
 else saver=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=NAME;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 // где скачивание недоступно, показываем картинку: на телефоне её можно сохранить долгим нажатием
-$('save').onclick=async()=>{hit('download');const b=await story();if(saver){try{await saver(b)}catch{}return}URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus()};
+$('save').onclick=async()=>{hit('download');const b=await story();
+ // на телефоне картинка уходит в системное меню: сохранить в фото или сразу в сторис. Где меню нет, показываем её для долгого нажатия
+ if(!window.claude&&matchMedia('(pointer:coarse)').matches){const d={files:[new File([b],NAME,{type:'image/png'})]};try{if(navigator.canShare?.(d)){await navigator.share(d);hit('share_phone');return}}catch(e){if(e.name==='AbortError')return}
+  URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus();return}
+ if(saver){try{await saver(b)}catch{}return}URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus()};
 $('sx').onclick=()=>{$('shot').hidden=true;$('save').focus()};
 
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({pick,guest,done:phase==='done'}));
