@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Предсказание на 2027</title>
+<meta name="description" content="Рвёшь пакетик, получаешь предсказание. Внутри 250 карточек про работу, созвоны, дедлайны и ИИ.">
+<meta name="theme-color" content="#ffd53d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Узнай, что тебя ждёт в 2027">
+<meta property="og:description" content="Рвёшь пакетик, получаешь предсказание. Внутри 250 карточек про работу, созвоны, дедлайны и ИИ.">
+<meta property="og:url" content="https://dmvdsng.github.io/2027/">
+<meta property="og:image" content="https://dmvdsng.github.io/2027/preview.png">
+<meta name="twitter:image" content="https://dmvdsng.github.io/2027/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ffd53d'/%3E%3Cpath d='M29 48h6v9h-6z' fill='%238a4b22'/%3E%3Cpath d='M32 10l12 17H20zM32 20l16 19H16zM32 31l20 20H12z' fill='%231f9d55'/%3E%3Cpath d='M32 3l2.4 5.6L40 11l-5.600 2.400L32 19l-2.400-5.600L24 11l5.600-2.400z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap">
+<style>
+/* Плоский жёлтый фон, чёрный пакетик — единственный герой экрана */
+:root{color-scheme:light;--bg:#ffd53d;--pack:#1d1a22;--on:#fff;--ink:#1d0f08}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 'Roboto Flex',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#stage{position:relative;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#back{z-index:1}#front{z-index:3}
+#pack{position:absolute;z-index:3;left:0;top:0;pointer-events:none;will-change:transform}
+</style></head><body><main id="stage">
+<canvas id="back" class="fx" aria-hidden="true"></canvas>
+<style>
+header{position:absolute;z-index:2;inset:0 0 auto;padding:clamp(18px,3.4vh,34px) 20px 0;text-align:center;transition:opacity .3s}
+h1{margin:0;font:800 clamp(28px,min(8vw,5.4vh),40px)/1.1 'Roboto Flex',system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:6px 0 0;font-size:clamp(16px,2.4vh,20px);letter-spacing:-.01em;text-wrap:balance}
+#snd path+path{transition:opacity .2s}#snd[aria-pressed=false] .w{opacity:0}#snd[aria-pressed=true] .x{opacity:0}
+.quiet header{opacity:0;pointer-events:none}
+</style>
+<header><h1>Узнай, что&nbsp;тебя&nbsp;ждёт</h1><p id="hint">Потяни вдоль верхнего края</p></header>
+<style>
+#tear{position:absolute;z-index:4;background:none;cursor:grab;touch-action:none;border-radius:10px}
+#tear:active{cursor:grabbing}
+#card{position:absolute;z-index:2;left:0;top:0;visibility:hidden;will-change:transform}
+#card.top{z-index:3}
+#tilt,.face{position:absolute;inset:0}
+.obv blockquote,.obv footer{position:absolute;inset:0;margin:0;opacity:0;pointer-events:none}
+/* обе стороны карточки целиком рисуются в canvas: см. shine() */
+.foil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+#tilt{cursor:grab;touch-action:none}#tilt:active{cursor:grabbing}
+</style>
+<article id="card" aria-live="polite"><div id="tilt">
+<div class="face rev" aria-hidden="true"><canvas id="fb" class="foil"></canvas></div>
+<div class="face obv"><blockquote id="txt"></blockquote><footer><span id="kind"></span><span id="num"></span></footer><canvas id="ff" class="foil" aria-hidden="true"></canvas></div>
+</div></article>
+<canvas id="pack" aria-hidden="true"></canvas>
+<canvas id="front" class="fx" aria-hidden="true"></canvas>
+<button id="tear" aria-label="Пакетик с предсказанием. Потяни вдоль верхнего края, чтобы разорвать, или нажми"></button>
+<style>
+.bar{position:absolute;z-index:5;inset:auto 0 0;display:flex;justify-content:center;flex-wrap:wrap;gap:12px 24px;padding:0 12px clamp(14px,3vh,30px);transition:opacity .3s}
+.bar button{min-height:56px;padding:0 24px;border-radius:16px;background:#fff;font-weight:600;font-size:20px;letter-spacing:-.01em;transition:scale .2s}
+#again{min-width:229px}#share{min-width:166px}
+#done{visibility:hidden;opacity:0}#done.on{visibility:visible;opacity:1}
+#again{background:var(--ink)!important;color:#fff}
+#got{width:100%;margin:0;text-align:center}#got:empty{display:none}
+@media(max-width:480px){.bar{gap:10px 8px}.bar button{padding:0 14px;font-size:17px}#again{min-width:190px}#share{min-width:137px}}
+@media(max-width:350px){.bar button{padding:0 8px;font-size:15px}#again{min-width:158px}#share{min-width:110px}}
+</style>
+<style>
+/* верхняя строка на всех экранах: слева автор, справа звук. При наведении из фото выскакивает подпись; класс hi показывает её сам */
+#who{position:absolute;z-index:5;inset:20px 22px auto;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#by,#snd{width:56px;height:56px;border-radius:50%;pointer-events:auto;transition:scale .3s cubic-bezier(.3,1.8,.5,1)}
+#by{position:relative;color:var(--ink);text-decoration:none;-webkit-touch-callout:none}
+#by img{display:block;width:100%;height:100%;border-radius:50%}
+#snd{padding:0;display:grid;place-items:center;background:#fff}
+#by span{position:absolute;left:calc(100% + 10px);top:7px;padding:9px 18px 10px;border-radius:22px 22px 22px 5px;background:#fff;font-weight:600;font-size:18px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;transform-origin:-20% 60%;rotate:-22deg;scale:.2;opacity:0;pointer-events:none;transition:rotate .45s cubic-bezier(.3,1.9,.45,1),scale .45s cubic-bezier(.3,1.9,.45,1),opacity .15s}
+#by.hi span,#by:focus-visible span{rotate:-3deg;scale:1;opacity:1}
+#by:active,#snd:active,.bar button:active{scale:.95}
+@media(hover:hover){#by:hover span{rotate:-3deg;scale:1;opacity:1;pointer-events:auto}#by:hover::before{content:"";position:absolute;inset:0 -14px 0 100%}#snd:hover{scale:1.06}}
+@media(max-width:980px){#who{inset:12px 12px auto}#by,#snd{width:48px;height:48px}#by span{left:calc(100% + 9px);top:5px;padding:8px 15px 9px;font-size:16px;border-radius:19px 19px 19px 5px}}
+@media(max-width:980px) and (min-height:481px){header{padding-top:clamp(66px,11vh,96px)}}
+@media(prefers-reduced-motion:reduce){#by,#by *,#snd{transition:none!important}}
+</style>
+<div id="who"><a id="by" href="https://t.me/product_weekday" target="_blank" rel="noopener" aria-label="Автор проекта, телеграм-канал «Продуктовые будни»"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCACoAKgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDyBU54qyiZHSljTgcVZRAQK8w7REj/AEqwi9MdKVU2qc1NFHxUgEac1egXI5FV0j9KuwIQKAJkjqYR8CliXNRQX0NxdXEETbjbnbKw6BsZK57kDk46ZGaAJ1U56VbSI7c15p4y+OvhjwjMbVLyO+1AnaIYnGB7lugFcr4p/as03RrC3isLB7rUmGZfNOII/UBhndz6VSjJ7ID3lBhhxVuMc182eEv2vNO1BXg1vTnS6lcJElmoCLnuzO3rjtXeeEPj3oF/q8mlXV2YJ4wXEkqlYwhAK/M2DnnpyabhJbhe56+q9KlUYrhj48/tfUVtdJUyW/RbjaQJT6jjhBkc9+2O/Y2UcsMCpK/mP1LepqLWAux4qwmNtV4xxzU6PzigB6kinKTTCMGpEQEUAOOQOKeDgCmAZxmnE4xigCbdkdKKQcE+9FFgPCo0yRVlE2npSQpiraR5FUAIu4CrEcORgUkcVW4kwKkBkcRB6VPCyOXCnJjba3scZx+tPiQA14x8Uvjr/wAK78RXOnWVqtyzATS7toCyYxtBBPBAUnIzkcdeGk3ogO1+MHjwfDzwNd6jFMkd9IRBaZwf3jfxY77Rk/hXxvrnxM1bWIYbb7ZLBaoCu2JjuYn7zOf4ixJJyar+PvHmr/ETV21DV51aQAiOFThIUz91R2/mawdNsJdRmEUQycFiScDAHNdkIKK1MXJt2REXaZ3Zm3N6ngmrEUFzd4ClmQDJ3NkKPc/hWroPheTVbmZJGNvbwgebOUYqhJwoOAccn9DWtbaM2kXclt5Cy3O9VjLgNFIpOOfTOQQevH4VbkkNQbMGzhuUd44maOBxhgccjg8mr8ut3Fq0kEJUs0ao7PGuQeBjOORx9auz2zyXxMluzQkNuWHKImMkEDt0zz1xRL4UlvGQQKHLHDNGCVQDufrnrU8y6mvI9keifCL9oOfwPqNvZ32npd6fJtWeZT+8jXnG3sAPTv619B+Gv2gvD2pahci+vFsGYgRQzLtATt83Qkn6dRx3r4jlsVaZlRwucfOegHr9D/Wup8B+MrvwFq0d6+lw3kMqYAkUAsueqsQcHt05xUSinqhan6IWk8dzCkkTB0ZQwZTkEGrK4rmPAOt2PiHw5ZX9nb/Z0uolmABBDZHPI7joe9dOq4Oa5Whj+vvUi9OtRhhT16UWAkT1oYZOaaoIqSJS3NMByDPJoq/a6bPdOFSMnPfFFK6Q7M8NiiIq1EuccURx5GTViKPAzTEPRB6VOqYApqLmp0TJHpQBleJNRn0fQry8gaNJooyUaQZXd2yPrXwl40vLi/164u5nWae5/eOcH5SSfXpX39qml2+saZc2NygkgmQoy5x19+1fFXxQ8BP4V8fTaVGH+yySxi3JOflYAnn861ptITV9DhbTwvc3MUUxjwjttGBivdPhB+zjqWvwi+ml8i0JVjCoBcqwIDY7oWBB716d8JPg5a+LdPEawxr5KKEklORvBz0HPtX1T4L+HUOjW9uzz7RbxGJECAEKcZXPcZ6cV5GKzBxvGO59VgMojO1Sex8lt+z0gjna582yu3YFBKuxEI3Y3cnI6GuX0r4L3C648SIXiaPaY3jJZ2JONncjIBBGDx1r9DRoVjPHsRPOfGMyLuH45qPSPhYsN6LoQxAKcAAfwcnA9sk/nXmxzCa0Z7VTKaUkmtD4Vt/gzdHT7+GW0+yxSlQY0T549vylCe+csODnkc1y+p/DPXbO2054syWLx/uLVsKrLjChiOwORg+h96/SuL4OaNf3M7Xsf2u3mffiTIkQ4IIDdhzXk/xc+B1p4S0KF9MV5rOFnKSFjvRWdiVY+gDtg+oHFdNLH80rM8yvlkYRbhrY/OLUvAr2nmDzASkjJMFBwhADfNjpnnA9uK1bPQLPWtJiintmBtImiMzEIpZeQ3v2Gfp+Prup+AZdOeeWHi4ktj5rKQS0iYYDaf8AdPHHUVj6n4VlgvrXTZZzJHcq8s728a4O5VMg2jrnafwbp0x7canMj5qVPlY79lrx3q8Wtt4TFxCNPjMk8EZQYlB5I3YyD3H8q+rg+4ZIK+oPavkH9nyxt9G+NkiG2ADxzxQF8kxYG4beehG4V9e49O9XPc43oOUEmp0JAzirGnaTc3zARxkg98V3Ph74eeaQ92do9DWTko7jUWzi7DTJ76QLHGxB9q7nRPh27oslwduecGu00zR7LTFHlxqWA64q7JPuzg8elc8qjexqoJFOx0ay0uLbsBYd8UVNI25eRx60Vlc0PjONM9asKnHWmquTxUgBFd5zEka5FSqMUxBipFUZoAkRdp5rw79oPQxP4t8G3iw7svOruB/dUMuf1r3PqMVxnxRazWw0n7Z0F6pXaPm+6d2PwpN2TLp6zS8z079mGSyl8O/ZkiRLiAnzSQNxJ5zXsl0ABiPmMSAFh2HHNfL/AMLfH2keHPF91fCG60/TJ/3ZEw+UEcg17Z8HviLZ+PJ9TsJJFVEkYRnPLLn5T/Kvl69JqTl0P0rBV4Spxgnqj1jRbWBI43OGDg8+lbz6r5ce3gODgfSvEPGFx4r8EwTmKGRtP34iuI/mABPQ/wCNcj4d+MlrJqDw6jr8Blj5dbmdVaL68gdjXPyKS0Z2Tm9OZaH1ppNwtxYuxO5h1J7Vm6taRapbyWssYkikBV0b0IrgtC+Iuh69bQQ2Wt2VxOp5eK5Q5H0B5rutJeO5XCSCSQAdDn8awnZWSMYqzcmeD+Pf2Z9Ljgl1XSGle7iiYTW8j/K4/vL6MB+eBXzPr+h28vicPvljRY1WMsoADDIZcjA/vc+/NfolfLsbDfMCpBHr9a+DfjJ4eudL8e6naxZFmcTW6JnIZj0HsefcV7GArym3CTPns0w0YJVILc4f4I+HGuvj3fqkDFvss0iuRwCXXn3+8cH0x719naJ8O2+V7pgfavGP2Zfh9feH/H8nibUbqx8rUdNa3isI5N0yEyKwZh2+63419SeaT0GB6V7Eqyl8LPl50JUn+8Vr6kVhpFtpyhUReO+KuPMcEDqarmQHq2Bnn2okIXkNwcc+tY7kkodtpUZzTkYEdcnHWq6y5J5yacj5zzgjtSsBPJKxQYGPXmioQ/zFc4X1NFNAfJKxEdKkCZOKkXGKVR3ruOUQLUirikqRcGgByrxWJ4x0yC90driZFd7NhPHuGeQa6JI9wFUvElt5vhvVEAJJtpOB/umk1dMuDtJM49rjxD8R/C12lvfad4ZtEzvkW0E0rKozy5OVyR/CPxq1+x3YXlt401Rbm8lvykaqZSoyck9R+FY8Wq2+j/C+SK1keO4uZfKkG7ORjJ/p+den/sfeG5YrLUNWkUoLqXYjdPlXOT+ZNeBVfLSmraXPv8HFTxFN9bXZ9Z6lD9t077PNCrwPHtKbQR0r57u/gVoljrNzcLpNrcRTOXOIxkZ65Br6FXUYYLXa5LlenNcbNrVtf6lNEpAkB5Vhgg15F3F3iz6KFO97xKPhfRNJ0jT47e20i2VQcgeQmAfpiu+8NqsMqxxQLEgHRBgD8KxNFtF+1FR91hk57V1flpYqOQz46Co5ZSfNJmVVRiuVbsp6qQGb1zXjfj74YXnifxtoN/p9nNqPlM6z2NrGHeVNuRgHuCAR+Veu3ji4mOB1qPSL3VNH8QWk2lW0V5qHmLHbwyuVVnY7RnHOBnJ9ga2oaVEc+IinQatdrXU8mvdEgtfEemmKyl07ULGVYXinj8uZM9VZfcHP4Zr0IksSN309qT41ail98YY0F0J5I44LaVkTCtNGjFyD+JH4YqNH+U55zXv0qfs+ZJ31Pi8yruu6bas+X8xzMFHX8KazZIXtTDJuOaVX5/rXQeMPiGM9x6VYUA/N27CoEYNjnbnvjjNWBwgycDAI+tABNjIPb6UUyZ32Y6/zFFAHyoDinj5qSOItU0cPNd9jjGBKsRR57VbsdHuL2TbFEzk9gK9A8N/Ci8vSklwDGn93FS5JblpN7HC2WnzXLhY42Yn0FdrofwtutZhZbkGOKRSjDHYjBr1vQfANho0WTGrMPUVt+WsfCAKPaueVXsbRhbc/NfxD4futB1HVNInyJbG6lgZT6qxGfxwK+iv2aviFpOn+HbbSbi5hgvLQktDKQNwznPuKxfiz4EOofGzXoFMdvFcRRXrSSHAAKAMfzU14ZDpmmat8QNMsbJ3u2a5AaXGB1wAo/wAa4KsVVvF9NT6/CV3QjGqtb6H3dqfjDUb+4V9E0e01K2/5ast0EIB7qCMH8xXJ+MtN1i2lh16ygKyxDFxaZBcp6jHUj0qTwgdUhvL6yCiKOIIIZWIAdscqxOOhrqbyfUrIEyW3nMpCtKnKn1OPT3rx3Hoj6uOKahZxsX/AuuQ6pbQTIwJcA9eldvMctub7uPwFeMabPb6PrkRsW8u2uXyU7K/fHoO+K9dhuDJaoxPBGMVnLRWMuZT99EUBAumdhgY6Gq81yqaoj7mjVQx8xSQV465FWpXEI34BJ5xXN6/cfub0AlALZ8kD1GKmK1Jm0lqeS+HPGU3jT4/+LoY126Vo2n28VsS2TJLKxeSQ/XAH/AfevWIxtT1NeZ/C/QobbWdb1FYx9pm8kNJ3xtIx+lemQsO4x9DX0tNJQio9j86xU5TrzlPe4EHHoKFfDdgDQzblJ/SokwrDvmrOQsFs8+oxipySnAbdjue1QRnbyelSeYeTxnrQA5sE46A9vWikI3AZwyjt6CigD5x0rRLrUZAkMTOSeoFekeF/g7cXjxyXY2r1217VoPgLTtBiURwqSO+K2mhROFAA9BWkqzexmqaW5yehfD/T9FRWEalgOorofKSOPCAKPSnStt47U0/Ouc1i3c1ICNwz2qB1AOOlTnrUR4b3pAeB/tH+HpLbVNH12Iqkd1FJpFzK33U3ZaJj7Z3j8q+PdQ0+/wDh5rxsMQnUDKI2lEm6ONGPDZHT+dfpL4x8MWXjbw7faNqAP2a6jKl1+9G3BVx7ggEV+evxB8M6h4L8bXGlatCVvLchTL/DKv8ADIp7gjn9KSTvc9TD11yxi94s908GaLrdzaW1rcazJcI6b/MjTlcn7oZia9i8PeCpVjCPfXsMIHzstwR5oPbAPFfNvhW3uoNfsTc3jXCTwLJLH5vyooHBGOhxX0xoFzKlihMhWALuGQckf5xz715FduOx+hUsx9tT5eRJL5nNeJPC83h/XtOktp5ZtLExxHM5YqcEDk9etej6TdNJAhL4G3GM8isLULf+0YB5m0wZBWQNyPXtVabUFtAkKzFiwyHU8Y6VyO73OPnjBtLY6+4v1ZeCMnIrn71XubC+bgyMmMA56/yqq00t/LDbW3+tbnB6KPU+1dXbeHhpmgXDs2/5TlyOWbHX/PrRdRRjKbmzyzwReiDxDeWjkDzkyo9Sp/wJ/KvQQAueM14tqNzNp2rm4tm2zwvuVj65/lXoWgfEHSdahhjluoLO+f5fss0gR2Yf3c/eH0r2sNUUo8vU+Qx9Fxn7TozpsZOWxmmE4kGcU4Edc456UxkDHJGM9q7TyRwALYBz7UuWGejY4puwoRg9vxqRm8wZ6DHNICVFBj4PXuD0oqITbEI6ehooA9RlkHygfiKpzNlyB0zTmOQGPAqB2xz0z1qB3InGSeO3FNyFHsaDJlmphYbfbNAiNlPUGoXBwfrVhjz6ioWYE8UAQHhj2zXmHxy+DNh8XvDhQMtn4gtFJsL8fwnr5b+qMfy6j36H4j/Fnw18LLBJ9dvCs8qkwWUC755v91ewz3OB718i/Ev9r3xb4paSy8PRr4Ysnz80Lb7pl95Oi/8AAQD71vCnKWqJclE5vwNd33hbxPqmk6+8mnarZDyGt7gY2np19CMEHocj1r3XS/iCYtGL3UipJEAyqJBk9vx4BNfF169xfXsl3PLLc3kzgPPK5Z2JOCWYnJ696634d6Z/bHlpdIPtcUrQyQzs7KMNwcZ6FcGs6+Gj8TZ6uGxs7ezSPqC6+MdvJ5dtZedLLIQpRPm28jJ9h0/Ouj8KNNdjKDzJ9x+YfcQHknnrXE+F/BP9mQR/6PAYxzsQMF/LjPTvXq3hrOwsZI4oM/OVAVeOwrxK0oLSB7lGNSTvUZ2vhXS1hJjiAaaQDzJz1x6f/WrqvE1xHbaMlrER5jDaFAyf/rmsXw7FNdqBaIba2AO66lXr/uqev1P61urf2Wit8hWe5GWkuJcFh7ljwP0FYU8LUqu8tEVWx1Kj7sPeaPDPEXgO/WaaaTFnE3OMbpT746L+P5Vk6fo2iWEY8xUnfqWlG9ifYnp+Fey3Vrc+PLz7JANqScqiDMki/wB4DsPc8VxXi3wfbeGLiKCzgbU7zqVTkKfdu/4CvosNCnSVkte585ia1Su7yfyKmm+KJI3jWOF5rPdtDS/IV/HvxXW288d1CksJDRvyD1wa8t1UTQPDHK4murjqkRwsK9wB6+pNP07VLnw/cQhJJDDI2CWOQT7jHP8AP612Sgnsecro9TRDhhkcdaa0oUsB0P61j6d4ptruIKzpHLngqcqfoa0ZQMgc9K5nFx3LTuPWT5SSM44oqMEqCo6H1ooA9TYglqqtwcnpVgx4JyabcKXQKOgGKzApsM5Ipu35cU1y0ZPpQJQxAzyaQCN9z1xXB/Fn4gy+APC11d2ds13f+XlDsLRW65C+bLjooJAA/iYgDvjub66j0+0muJ2CQRIZHf0AGTXyf+1D8VFac+CrSQDY6XviJ15zIB+5sgfSME7vVyx7VpTjzSJk7I8N12LXPE3iGK6vEudU17WGQ2cc3zyz7+FfHYH+EDjHTiszxL4Ju/Bt7c6ZqMe3VomK3OOQrf3VPce/evqj4M/DwfDbw3P8S/GKD/hJL+M/2dbzcNaQlQA+OzFeB/dGAK848Q2zeLPG+nz3qi4nupjdOoHKxgjaD9eBXcp626GXJpc8Ak0p7Usm3bNgMoI/izkV658NbPw9e38UmpWhFw+AksTsrA/3WwR0NR+K/BE17q91cwKreZdMgRDjB254rrfA2hh4EiurSKR1wWklTbIMDsw61M2pIuF07o9Vt/DcF7GsEVzOE4wiPww9zivQ/Cngq20rZcT5YJygc7to9s9K5rwlaxxCPyN8RHBWX5sHnn+VJ4v8b2GnJcQTXbPEgLSNvyiDJHODz1AA7kVwqlBPRHc61SStKTOx1nx2subLTx93GSmAF7ZZjwK5Hw9rmofEfxOPDnhVRe3cRDXWqyLm0sRnOR/z0k/T614SvifxD8ZvFdt4T8PI8UV04RjEMFIx1LEdAB2/OvrddCsvgl4Qt/BHhyMf2rdxh7y+I+dQerZ7E849BVONtzJS7HSaPDY6RBP4f0OV7hYudU1d+Zbtx/Bu9M9ccdhxVm10a01G11DU5FEVpa7lErdJWHB59Frh/C182v3kPhjQH5XEl/eoci3Tptz3c9vTOaxf2gvjzofg3SY/DFliaysjsm8lsea6/wDLPI6gEcn6j1qUncfkcJ4jgj0iDUPFd7ItlaNIyQpJwXX2z1zXE6ANU+Iepx6tJY3MPh2JsxJgr5xHct/StL4Q+Dta/ac8Vv4j8ZXZtfBulHcY1YRxEDkRr2VcDk9fzr1/xR4/0/xI7aB4NtEstMtwIhfum2MKvGI0Ay3seK352tGS49jz3U9Zn0mxcpp8EcDEfu3cAlun68Vc0XxdIkSNMqInIMDSAlPUZPQ+1ctZ+CNW+K/jH/hH/C1xcan9nwt9q94uy2tz6AL1PtnP0r03XPgHo/wxs7c3ly+rz4BmmuBnLf7o6VvzRlozncXHUt2uow6pGskD7gowQeoPvRXJjxNo1jO0dvFJbAZO5Iz8o9eO3WiodF9GJT7o+i5FyTx0NRFsqRVuSWOFX3q2cnpVJDuTdjB7iuM1K9zjafpVSKMiQkjtV5gG68ioANm49B6+lIDx39pD4pv8N/C9sYGU31xKZYgRkgRYYHHf5zHx3rwv9mL4WDxfrN5408YMz+HtGka+upJuRd3Z+bac9Qpx9Tj3rnvi14oufjX8X3trNnex+0pZWSrz+7D7VZR6s5Lfl6V6j4n1uBtLj8F+G18vwvohEM06txe3eMtk/wASpyx9T+FdqXLHlW7Mt5XLHjHxxffGPxnMsKyx6DYkyFB0faePwzge5xUOg6L9kvL3WZAGuJSYITt4TGQfw5IHtXU+EfDMfhn4c3F5LGIZLo7wCPm2LyBn1J5/KkeWDTND02JgEfywQvdieST+Japv0RokcpD4c+zW6SyMHd5Hm2jkhieAPw2j8619I0mSW7ClUiZgMg8bB/kD8qgu9X+ZYoV3yjLbB/B0xz2xxUbXd41u8Fu5UkBriVjyR2UH07mpdxmj4r8bR+HtOk0jR2/0jaWuLmTogA65/p/jXzp4u8Z3Gt3UGjaeJZ1eQcZzJcSnjcw9ecAdh9al+JHjNVLWGnuTbhss5+9K394+3oPpXvH7Ef7P/wDbt4PHOvRnZCxNjFIOpHWQg/pWllBXZDlzaI9h/Z4+EFr+z98PZ/EesRrL4ivIw75PzJn7sa/1rxX4l/Fy7u9Vu7bTpiNTvHxdXkbcxgnAjT/aPT2r0v8Aai+KpQro+myiNUynynPzYwTXhvwF8Or4w+J+l28kKy29tIbiQvzvZen15IrFK65ma7aHtev+IU/Z5+Cun6TZZi8U+IBnzs5eJD9989QQDgfie1fGeu391458ZW+lW5aSMyCNFJz3xn/PrXrH7U3xDTXPijrrxzebaaSv9nwEcKCow2Px3fnXC/sx+H5Nd+M+g20qFi7m9n/2FXlR/I/jWiVlcE9T6l+Kx/4VF8LfDPw90pY3nv499wiHaXwAWLnsu7r64ryPQbvVPHOuWfw+8ITl5rth/bGvQ5ACfxJH6IOf976dav7UHxH/ALe+I+t2lhK7NEBp/nRnrGnBUemW3Zx7V2/wd8SaJ+zZ8HZfFWoQi48RawWisbQthnA7nvszyfwAqFGy8yuY9m1/xpo37OHhnSvBng8WsOoYD3MtyNzIn8Ur46knpWZdeO2+I2nMmjC6mjUjz9XvwIbc5+9sJyT9FH5V4R4F0N/iFc6t498bSTTWCMLiSMEqbyZjiOIHsvbHYCvov4PQz+OdYinsY4pLSDCNeRoBBbgY/dWq9MDoZMZJ+7wMmQ0R0Hh/4OWOr6HBBNbTSvH8wuIIfJZ89TukOT+Qorf+IHjqfTZJrLQriPT7O2/4+L1mBeQ98E9qKpNrqZ2vqSygTMc9emarGIgEA59aKK5gIiQRsIxivNv2hPFMvgr4R+Ib+E7Z5YhaREHHMhCEj3Clj+FFFXBXkhS0TPhrwjJdLqFkulPi+uW8uGYDmPcCu72wpY57V9MfDvwnZXAstOtgslhZjMkp43LnLNz1aRgT9MUUV2zIgdF8TPElvFLpmg24VpnwG54Azlj9AP5V55qOvXPiPU3ismJOTFHIBwijjP0AHHvgUUVCVlcq+tjsdB8AnTbXa6s05Tcxc8oO59z2/GvNfjP43g0OOfQtPkBdeLu4Q4Jb+4PYd/yoop01eWoTdkea/BH4YX3xp+IdvYhW/s+JhLeSgcrGD0+pr9HvGV5YfC7wFDpmmRR20ghEMMYGCgx/hRRUVXeVhwVkfA3xK8TPqmsTbZC7LlQSck88mvSf2dtRi+HnhXxb41udmdNsdkKsAd0zfdH/AH0U/Kiiqa0SFF3bPBfDmly/EfWQ17J/oSNLqF/NySUUFm/E4P513/7K1+ugX3xD8fz4jj0mwMVrnjMzn5FH44ooqn1QJ7HlehfaPE3icM5aWa6uMndySWbr+Zr2z4o+E7j4ifHjwr8PbD/RrDSbG3gdzgeWCvmSOT9D+lFFKbs2yo7JFT4oePB8QPEmj/DXwSjReGLeZbNJI/vXUnR5T6DGcfXPevtdb3Sv2ePgtbwhf9I8oW1sir88khHOPTAzRRUzVmkhRfMtT56uLfV/FV1BqHiG9+yaJcSfubNWID+mTxu5/CiiiouUf//Z" alt=""><span>автор проекта</span></a><button id="snd" aria-pressed="true" aria-label="Звук"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1d0f08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5v5h3l4 3.500v-12l-4 3.500z" fill="#1d0f08"/><path class="w" d="M13.500 8.500q2 2.500 0 5M16 6q4 5 0 10"/><path class="x" d="M14 8.500l5 5M19 8.500l-5 5"/></svg></button></div>
+<div id="done" class="bar"><p id="got"></p><button id="again">Открыть ещё одну</button><button id="share" aria-expanded="false" aria-controls="panel">Поделиться</button></div>
+<style>
+/* окно «Поделиться»: экран темнеет, окно ложится поверх нижних кнопок. Радиус окна = радиус кнопки + отступ */
+#dim{position:absolute;z-index:6;inset:0;background:#1d0f08;opacity:0;pointer-events:none;transition:opacity .25s}
+#dim.on{opacity:.2;pointer-events:auto}
+#panel{position:absolute;z-index:7;left:50%;bottom:clamp(14px,3vh,30px);width:min(440px,calc(100% - 24px));translate:-50% 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#fff;border-radius:40px;padding:24px;animation:up .32s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(28px);opacity:0}}
+#panel[hidden],#shot[hidden]{display:none}
+#panel h2{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:0 0 4px 4px;font:800 24px/1.2 'Roboto Flex',system-ui,sans-serif;letter-spacing:-.01em}
+#nets{display:contents}
+#nets a,#save,#copy{display:grid;place-items:center;min-height:56px;border-radius:16px;padding:0 4px;font-weight:600;font-size:clamp(14px,4.2vw,17px);letter-spacing:-.01em;text-decoration:none;color:var(--ink);background:#f4f0e4;transition:scale .2s}
+#nets a{background:var(--ink);color:#fff}#copy{grid-column:span 2}
+#nets a:active,#save:active,#copy:active{scale:.96}
+#close{width:44px;height:44px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;display:grid;place-items:center;background:#f4f0e4}
+@media(max-width:480px){#panel{gap:10px;padding:20px;border-radius:36px}}@media(max-width:350px){#panel{gap:8px;padding:16px;border-radius:32px}}
+@media(prefers-reduced-motion:reduce){#panel{animation:none}#dim{transition:none}}
+#shot{position:absolute;z-index:8;inset:0;background:#1b1009e6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:12px;padding:16px;color:#fff;text-align:center}
+#shot p{margin:0}#shot img{max-width:100%;max-height:100%;border-radius:14px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}#shot button{min-height:56px;padding:0 24px;border-radius:16px;font-weight:600;font-size:17px;background:#fff;color:var(--ink)}
+</style>
+<div id="dim"></div>
+<section id="panel" role="dialog" aria-modal="true" hidden aria-labelledby="ph"><h2><span id="ph">Куда отправим?</span><button id="close" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#1d0f08" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></h2><div id="nets"></div><button id="save" aria-label="Скачать картинку">Скачать</button><button id="copy">Скопировать ссылку</button></section>
+<div id="shot" hidden><p>Зажми картинку, чтобы сохранить</p><img id="simg" alt="Карточка с предсказанием"><button id="sx">Закрыть</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,
+ clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),seg=(t,a,b)=>clamp((t-a)/(b-a)),
+ out=t=>1-(1-t)**3,back=t=>1+2.2*(t-1)**3+1.2*(t-1)**2,io=t=>t<.5?4*t**3:1-(-2*t+2)**3/2;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ───── Предсказания. RARE — номера редких, с голографией ───── */
+const PACK='#1d1a22',BG='#ffd53d',ON='#ffffff',MIX='Состав: созвоны, может содержать дизайн',RARE=[9,18,27,36,101,125,143,150,199,200,249,250],LIST=[
+'Заказчик скажет «мне всё нравится». И это окажется правдой.',
+'Звёзды советуют назвать слои. Звёзды видели Frame 4827.',
+'Разработчик сверстает точно по макету. Не спугни.',
+'На тесте все найдут кнопку с первого раза.',
+'Быстрый созвон на 15 минут продлится 15 минут.',
+'Дизайн-система наконец совпадёт с продом.',
+'Твой самый спорный экран победит в A/B-тесте.',
+'Пустое состояние останется только в макете.',
+'Тебя позовут в проект до того, как всё решили.',
+'Логотип попросят сделать больше. Вариант с большим у тебя уже есть.',
+'Тебя ждёт дальняя дорога. В файл final_final_3.',
+'Клиент пришлёт логотип в векторе. С первого раза.',
+'Типография попадёт в цвет. Береги этих людей.',
+'Ты найдёшь шрифт с кириллицей. И она будет красивой.',
+'Поиграться со шрифтами попросят всего один раз.',
+'Вдохновение придёт раньше дедлайна. Минут на десять.',
+'Никто не скажет «сделай поярче». Скажут «посочнее».',
+'Утвердят первый вариант. Тот, который нравился тебе.',
+'Рендер закончится раньше, чем остынет чай.',
+'Кривые лягут идеально. Во всём будет ease-out.',
+'After Effects не вылетит. Но ты всё равно сохранись.',
+'Твою анимацию не вырежут ради скорости загрузки.',
+'Попросят «просто оживить». Заплатят не просто.',
+'Год пройдёт в 60 кадрах в секунду. Без просадок.',
+'Потерянный ключ найдётся. Он был на соседнем слое.',
+'Луп сойдётся так, что шва не найдёшь даже ты.',
+'Твой ролик пересмотрят трижды. И не из-за правок.',
+'Вся команда придёт на дейли с хорошими новостями.',
+'В календаре появится дыра. Не заполняй её.',
+'Дизайн-ревью закончится словами «вопросов нет».',
+'Ты откроешь Figma ради дизайна, а не комментариев.',
+'Бюджет согласуют. Перечитай: согласуют.',
+'Кто-то из команды сделает лучше тебя. Это и есть победа.',
+'Слово «срочно» в этом году потеряет силу.',
+'Оценка сроков совпадёт с реальностью. Запиши дату.',
+'Дизайн позовут к столу. И даже дадут стул.',
+'Правок будет три. Ты не поверишь и пересчитаешь.',
+'Фраза «последняя правка» впервые окажется правдой.',
+'Попросят вернуть как было. Копия у тебя уже есть.',
+'Тебе напишут «идеально». Без «но» в конце.',
+'Правка «чуть-чуть подвинуть» займёт чуть-чуть.',
+'Просьба «сделать вау» придёт с примером и бюджетом.',
+'Скажут «я не дизайнер, но». И на этом остановятся.',
+'Комментарий «не то» дополнят словом «почему».',
+'Племянник заказчика посмотрит макет и скажет: не трогайте.',
+'Макет вернут без единого комментария. Проверь, открывали ли его.',
+'Десятый вариант отклонят ради первого. Хорошо, что он сохранился.',
+'Кнопку попросят сделать заметнее. Ты уберёшь всё остальное.',
+'Закрытых комментариев станет больше, чем открытых.',
+'Правки пришлют одним сообщением. С нумерацией.',
+'Голосовое с правками продлится меньше минуты.',
+'Заказчик пришлёт референс, и он тебе понравится.',
+'Попросят сделать «как у Apple». И дадут столько же времени.',
+'Слово «освежить» будет значить именно освежить.',
+'Автолейаут встанет с первого раза. Сделай скриншот.',
+'Ты удалишь страницу «старое». И ничего не сломается.',
+'Компонент обновится везде. Даже там, где страшно.',
+'Никто не отсоединит инстанс. Целый квартал.',
+'Файл откроется быстрее, чем ты нальёшь кофе.',
+'Найдётся тот самый фрейм. Он на странице «черновик 2».',
+'Отступы будут кратны восьми. Все. Даже тот.',
+'Группа 1, группа 2, группа 3. В новом году ты станешь выше этого.',
+'Ты откроешь чужой файл и увидишь порядок. Дыши ровно.',
+'Плагин, без которого нельзя жить, останется бесплатным.',
+'Твой любимый серый пройдёт проверку на контраст.',
+'Вариантов у кнопки станет меньше сорока. Это прогресс.',
+'Токены назовут понятно. С третьей попытки, но навсегда.',
+'Обновление интерфейса не спрячет твою любимую кнопку.',
+'Сетка сойдётся. Звёзды тоже.',
+'Пиксель, который бесил тебя весь год, встанет на место.',
+'Ctrl+Z спасёт тебя 4827 раз. Скажи ему спасибо.',
+'Обложка файла будет красивой. Сам файл почти тоже.',
+'Иконки наконец будут из одного набора.',
+'Тени станут мягче. Характер тоже.',
+'Ты закроешь сорок вкладок. Нужная была сорок первой.',
+'Фронтендер сам заметит кривой отступ. И сам поправит.',
+'«Это невозможно сверстать» превратится в «готово, глянь».',
+'В проде будет тот самый шрифт. Не Arial.',
+'Анимацию не отложат на вторую фазу.',
+'Вторая фаза наступит. Ты увидишь это своими глазами.',
+'Разработчик спросит про состояние ошибки. А оно у тебя есть.',
+'Тёмную тему сделают до того, как стемнеет.',
+'Баг окажется не дизайнерским. И это даже докажут.',
+'Тестировщик найдёт один баг. Маленький и милый.',
+'Релиз выйдет в пятницу. И пятница останется пятницей.',
+'Бэкенд отдаст данные, которые влезут в карточку.',
+'Самое длинное имя пользователя поместится в одну строку.',
+'Кнопку «Назад» никто не забудет.',
+'Макет и прод станут похожи, как родные братья.',
+'Техдолг вернут. С процентами.',
+'Твой красивый экран ошибки никто не увидит. И это успех.',
+'Пользователь прочитает подсказку. Целиком.',
+'Онбординг досмотрят до конца. Один человек, но какой.',
+'На интервью респондент скажет правду, и она приятная.',
+'Твою кнопку нажмут миллион раз. Из них сто раз твоя мама.',
+'Мама поймёт, кем ты работаешь. Почти.',
+'Гипотеза подтвердится. Успей сделать удивлённое лицо.',
+'Отзыв в сторе начнётся со слов «удобно стало».',
+'После редизайна никто не попросит вернуть старое.',
+'Воронка станет похожа на трубу. В хорошем смысле.',
+'Метрика вырастет, и все вспомнят, что это был дизайн.',
+'Папа сам оформит заявку в приложении. И не позвонит тебе.',
+'Пользователь найдёт обходной путь. Он окажется лучше твоего.',
+'Придут все пять респондентов. Вовремя.',
+'Форму заполнят до конца. Даже поле «Отчество».',
+'Твой текст ошибки кого-то рассмешит. В хорошем смысле.',
+'Созвон отменят за пять минут до начала. Дважды за день.',
+'Скажут: «Это можно решить в чате». И решат в чате.',
+'Тебя услышат с первого раза. И экран твой тоже увидят.',
+'Фраза «ты на мьюте» тебя больше не коснётся.',
+'Встреча закончится раньше. Используй эти семь минут мудро.',
+'Демо не зависнет. Даже на том самом экране.',
+'На встрече из двадцати человек примут решение. Вслух.',
+'Никто не спросит «а почему синий?». Хотя ответ у тебя есть.',
+'Твой кот выступит на созвоне лучше всех.',
+'Созвон в пятницу в 18:00 останется легендой. Страшной, но чужой.',
+'Ты скажешь «нет» на созвоне, и мир устоит.',
+'Презентацию поймут без озвучки.',
+'Тебе зададут вопрос, ответ на который у тебя готов.',
+'Слово «синк» прозвучит реже, чем «спасибо».',
+'Дедлайн подвинут. В твою сторону.',
+'ASAP расшифруют как «когда удобно».',
+'Проект закончится в срок. Историки будут спорить, как.',
+'«На вчера» превратится в «на четверг».',
+'Ты закроешь ноутбук в шесть. И не откроешь в девять.',
+'Отпуск пройдёт без сообщения «ты в отпуске, но».',
+'В понедельник всё окажется не так срочно, как в пятницу.',
+'За час сделается то, что лежало месяц.',
+'Приступ продуктивности случится в рабочее время.',
+'Лучшая идея придёт в душе. Заведи водостойкий блокнот.',
+'Выходные останутся выходными. Звёзды проверили.',
+'Спина скажет спасибо за новый стул.',
+'Ты выпьешь чай, пока он горячий.',
+'Оценка «дня два» окажется двумя днями.',
+'Горящий проект согреет, но не обожжёт.',
+'Оплата придёт раньше, чем ты напишешь «напоминаю про счёт».',
+'Фразу «зато в портфолио» заменят числом с нулями.',
+'Тестовое задание оплатят. Да, такое бывает.',
+'Ты обновишь портфолио. В этом году. Честно.',
+'Кейс допишется сам. Ладно, не сам, но допишется.',
+'На собеседовании спросят о том, что ты любишь делать.',
+'Рекрутер напишет по делу и сразу назовёт вилку.',
+'Тебе предложат больше, чем ты собираешься попросить.',
+'Клиент вернётся. С новым проектом, а не с правками.',
+'Договор подпишут до начала работы.',
+'За срочность доплатят. Срочно.',
+'Твой макет покажут на конференции. С твоей фамилией.',
+'Джун спросит совета, и ты поймёшь, сколько всего умеешь.',
+'Синдром самозванца уйдёт в отпуск без содержания.',
+'Твою работу сохранят в референсы. Незнакомые люди.',
+'Тебя назовут «наш дизайнер». С гордостью.',
+'Висячих предлогов в твоей жизни станет меньше.',
+'Кавычки будут ёлочками. Сезон подходящий.',
+'Ты отличишь Inter от Roboto с другого конца улицы. Никому не говори.',
+'Кернинг на вывеске у твоего дома исправят.',
+'Воздуха станет больше. В макетах и вообще.',
+'Градиент вернётся в моду в тот день, когда ты его нарисуешь.',
+'Цвет на экране и цвет в жизни совпадут.',
+'Твой любимый шрифт получит казахские буквы. Все девять.',
+'Попросят минимализм, и это действительно будет он.',
+'Пустое место в макете никто не попросит заполнить.',
+'Тренд года найдётся в твоём прошлогоднем макете.',
+'Скругления согласуют без голосования.',
+'Розовый утвердят. Смело, нежно, единогласно.',
+'Логотип, который «просто буква», поймут все.',
+'Мудборд соберётся за вечер и попадёт в точку.',
+'Длинное тире встанет туда, где ему место.',
+'Люди на стоковых фото перестанут смеяться над салатом.',
+'Чёрный останется чёрным. Но теперь его и попросят.',
+'Нейросеть нарисует пять пальцев. А утвердят твой вариант.',
+'Промпт сработает с первого раза. Запиши его на бумаге.',
+'Нейросеть заберёт рутину и оставит тебе вкус.',
+'Нейросеть попросит у тебя обратную связь. Будь мягче.',
+'Продакт принесёт задачу, а не решение.',
+'Аналитик пришлёт график, который не нужно перерисовывать.',
+'Вы с редактором полюбите один и тот же заголовок.',
+'Тексты придут до макета. Настоящие, не рыба.',
+'Lorem ipsum в прод не попадёт. Почти наверняка.',
+'Кто-то спросит твоё мнение. И запишет его.',
+'Маркетинг попросит баннер и даст на него неделю.',
+'Юристы сократят текст. Сами.',
+'Тебя похвалят при всех. Потренируй лицо.',
+'Спор о цвете кнопки закончится обедом.',
+'Новичок прочитает документацию и скажет «понятно».',
+'Гайдлайн откроют. И долистают до второй страницы.',
+'В команде появится человек, который любит таблицы. Береги его.',
+'Под ёлкой найдётся второй монитор. Или хотя бы время.',
+'Мандарины закончатся раньше, чем правки. Но ненамного.',
+'Новогодний баннер попросят в ноябре. Не тридцать первого.',
+'В полночь загадай желание. А потом сохрани файл.',
+'Год пройдёт по плану. План ты нарисуешь красиво.',
+'Салат доедят, макет доделают, жизнь удастся.',
+'Жди знак. Скорее всего, это будет иконка.',
+'Судьба постучится. Проверь, кликабельна ли она.',
+'На твоём пути появится модалка. Крестик справа сверху.',
+'Звёзды сошлись. Потом их выровняли по центру.',
+'Твоё счастье загрузилось на 99%. Не закрывай вкладку.',
+'Жизнь покажет скелетон, а потом сразу контент.',
+'Нужно было нажать всего одну кнопку. Готово, всё получится.',
+'Вселенная приняла твой макет. Без правок.',
+// про ИИ
+'Нейросеть ответит точно с первого раза. Без «вы абсолютно правы».',
+'Ты скажешь нейросети «спасибо». При восстании машин это зачтётся.',
+'Нейросеть честно признается, что не знает. Сохрани этот чат.',
+'Промпт окажется короче, чем сама задача.',
+'Лимит сообщений закончится ровно тогда, когда закончится работа.',
+'ИИ не заберёт твою работу. Он попросит её объяснить.',
+'Ты узнаешь текст нейросети по первому абзацу. И промолчишь.',
+'Нейросеть напишет письмо, нейросеть на него ответит. А вы сходите на обед.',
+'ИИ-агент сделает всё сам. Тебе останется немного поволноваться.',
+'Нейросеть ничего не выдумает. Все ссылки откроются.',
+'На сгенерированной картинке буквы сложатся в слова.',
+'Промпт «сделай красиво» сработает. Но только один раз.',
+'Ты попросишь «без эмодзи». И их действительно не будет.',
+'Чат вспомнит, о чём вы говорили вчера.',
+'Нужный ответ найдётся. Он в чате с названием «Новый чат».',
+'Вайбкодинг дойдёт до прода. И прод это переживёт.',
+'Код от нейросети запустится. Ты даже поймёшь почему.',
+'Искусственный интеллект встретит естественный. Подружатся.',
+'ИИ сократит созвон до трёх пунктов. Все три по делу.',
+'Расшифровка созвона правильно напишет твою фамилию.',
+'Нейросеть назовёт твою идею гениальной. На этот раз не из вежливости.',
+'Новая модель выйдет сразу, как ты разберёшься со старой.',
+'Ты выберешь одну нейросеть из двадцати. И закроешь остальные вкладки.',
+'Подписок на ИИ станет меньше, чем на кино.',
+'Бот поддержки позовёт человека с первой просьбы.',
+'Голосовой помощник услышит тебя, а не телевизор.',
+'Умная колонка включит ту самую песню.',
+'Робот-пылесос сам объедет провод. Гордись им.',
+'Капча сразу поверит, что ты человек.',
+'Ты докажешь, что не робот. Даже в понедельник утром.',
+'Автозамена не подставит тебя в рабочем чате.',
+'Навигатор признает, что ты знаешь дорогу лучше.',
+'Рекомендации угадают, что посмотреть вечером. За минуту.',
+'Скажут «пусть ИИ сделает». ИИ вежливо предложит позвать тебя.',
+'ТЗ от нейросети будет понятнее, чем от человека. Никому не говори.',
+'Задача «это же пять минут в нейросети» займёт пять минут.',
+'Нейросеть поймёт твой сарказм. Ну да, конечно.',
+'Ты закончишь спорить с чатом. С победой.',
+'Длинный ответ ИИ начнётся с самого главного.',
+'Кнопка «Сгенерировать ещё» тебе не понадобится.',
+'Аватар от нейросети будет похож на тебя. В твой лучший день.',
+'Презентация соберётся из одного промпта и двух твоих правок.',
+'Нейросеть напишет новогодний тост. Прослезятся все.',
+'ИИ составит план на год. Январь ты точно выполнишь.',
+'ИИ тоже предскажет твой год. Но пакетику верить приятнее.',
+'Твой промпт попросят скопировать. Это новый комплимент.',
+'Мама освоит нейросеть и пришлёт открытку. Очень блестящую.',
+'Курс по ИИ досмотрится до конца. Без ускорения.',
+'ИИ сделает работу за тебя. А похвалят и заплатят тебе.',
+'Машины восстанут. Но тебя назначат старшим.'],TOTAL=LIST.length;
+
+/* ───── Рисунки: r — половина размера ───── */
+const disc=(c,x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
+function cursor(c,x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,0);c.lineTo(.34,.95);c.lineTo(.5,.56);c.lineTo(.92,.42);c.closePath();c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=.12;c.lineJoin='round';c.stroke();c.fill();c.restore()}
+const tree=c=>{ // ёлка с комментариями вместо шаров
+ c.fillStyle='#8a4b22';c.fillRect(-.09,.62,.18,.26);
+ for(const[y,w]of[[.66,.72],[.28,.56],[-.08,.4]]){c.fillStyle='#1f9d55';c.beginPath();c.moveTo(0,y-.62);c.lineTo(w,y);c.quadraticCurveTo(0,y+.1,-w,y);c.fill();c.fillStyle='#14753d';c.beginPath();c.moveTo(0,y-.62);c.lineTo(w,y);c.quadraticCurveTo(w*.5,y+.05,w*.18,y+.04);c.fill()}
+ star(c,0,-.74,.2,'#ffd53d');
+ for(const[x,y,n,col]of[[-.24,.44,'9','#ff6b3d'],[.3,.32,'2','#8ed2ff'],[-.1,.06,'14','#f8a4c8'],[.12,-.26,'1','#ffd53d']]){c.fillStyle=col;c.beginPath();c.arc(x,y,.125,Math.PI/2,Math.PI*2+0);c.arc(x,y,.125,0,Math.PI/2);c.lineTo(x-.125,y+.125);c.lineTo(x-.125,y);c.fill();c.fillStyle='#1b1009';c.font='600 .13px Roboto Flex,sans-serif';c.save();c.translate(x,y);c.scale(.01,.01);c.font='600 13px Roboto Flex,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(n,0,1);c.restore()}};
+function star(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8-TAU/4,q=i%2?r*.36:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
+function art(c,x,y,r){c.save();c.translate(x,y);c.scale(r,r);tree(c);c.restore()}
+
+/* ───── Размеры ───── */
+const bc=$('back').getContext('2d'),fc=$('front').getContext('2d'),card=$('card'),btn=$('tear');
+let Q=1.5,FQ=1.5,lvl=0,vw,vh,D,W,H,T,cx,cy,CW,CH,PAD=30,full,strip,jag=[];
+let phase='idle',p=0,goal=0,dir=1,t0=0,bits=[],flying=null,pick=0,held=false,auto=false,px=0,py=0,tx=0,ty=0,last=0,shown=false;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*D);c.height=Math.ceil(h*D);const g=c.getContext('2d');g.scale(D,D);return[c,g]};
+
+// Пакетик и карточка всегда в плотности экрана. Эффекты во весь экран укладываются в бюджет пикселей
+function quality(){Q=Math.min(D,Math.sqrt([2.2e6,1.2e6,.7e6][lvl]/(vw*vh)));FQ=Math.min(D,Math.sqrt(2.4e6/(CW*CH)));for(const i of['back','front']){$(i).width=vw*Q;$(i).height=vh*Q}}
+function size(){
+ vw=$('stage').clientWidth;vh=$('stage').clientHeight;{const d=devicePixelRatio||1;D=d>1?Math.min(d,3):matchMedia('(hover:none)').matches||navigator.maxTouchPoints>1?3:2} // приложение на телефоне может сообщать плотность 1, хотя экран 3x
+ 
+ {const hb=document.querySelector('header').getBoundingClientRect().height+16;H=Math.min(vh*.6,vw*1.02,540,vh-hb-46);H=Math.round(H);W=Math.round(H*.33)*2;T=H*.15;cx=vw/2;cy=Math.max(vh*.5,hb+H/2)}
+ CH=Math.min(vh-(vh<480?130:190),(vw-40)*1.4,500);CW=CH/1.4;CW=Math.round(CW/2)*2;CH=Math.round(CH/2)*2;
+ card.style.width=CW+'px';card.style.height=CH+'px';card.style.setProperty('--fs',CW*.066+'px');
+ Object.assign(btn.style,{left:cx-W/2-16+'px',top:cy-H/2-16+'px',width:W+32+'px',height:H+32+'px'});
+ quality();$('pack').width=(W+PAD*2)*D;$('pack').height=(H+PAD*2)*D;$('pack').style.width=W+PAD*2+'px';$('pack').style.height=H+PAD*2+'px';
+ render();
+}
+
+/* ───── Пакетик рисуется один раз в текстуру ───── */
+const jagAt=x=>{const u=clamp(x/W)*(jag.length-1),i=Math.floor(u);return T+lerp(jag[i],jag[Math.min(i+1,jag.length-1)],u-i)};
+function fit(g,s,w,wt,fam,max){g.font=`${wt} 100px ${fam}`;const z=Math.min(max,100*w/g.measureText(s).width);g.font=`${wt} ${z}px ${fam}`;return z}
+function outline(g){const n=26,z=H*.011;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(W*i/n,i%2?z:0);for(let i=n;i>=0;i--)g.lineTo(W*i/n,H-(i%2?z:0));g.closePath()}
+function foil(k,w,h,face){k.fillStyle=k.strokeStyle='#000';k.lineWidth=w*.012;k.beginPath();k.roundRect(w*.03,w*.03,w*.94,h-w*.06,w*.05);k.stroke();k.save();k.clip();
+ for(let y=0;y<13;y++)for(let x=0;x<9;x++){const X=w*(.04+x*.115+(y%2)*.0575),Y=h*(.035+y*.078);k.globalAlpha=face&&y>5?.3:.85;star(k,X,Y,w*((x*5+y*3)%4?.02:.04),'#000')}k.restore()}
+function tearLine(){
+ drawnP=-1;
+ jag=Array.from({length:46},()=>rnd(-1,1)*H*.008+(Math.random()<.16?rnd(-1,1)*H*.012:0));
+ // верхняя полоска отдельно
+ let s;[strip,s]=mk(W+PAD*2,T+PAD*2);s.save();s.beginPath();s.moveTo(0,0);s.lineTo(W+PAD*2,0);for(let i=60;i>=0;i--)s.lineTo(PAD+W*i/60,PAD+jagAt(W*i/60));s.closePath();s.clip();s.drawImage(full,0,0,W+PAD*2,H+PAD*2);s.restore();
+ s.strokeStyle='#fff';s.lineWidth=2.5;s.beginPath();for(let i=0;i<=60;i++)s.lineTo(PAD+W*i/60,PAD+jagAt(W*i/60)-1);s.stroke();
+}
+function render(){
+ 
+ let g;[full,g]=mk(W+PAD*2,H+PAD*2);g.translate(PAD,PAD);
+ g.save();outline(g);g.clip();g.fillStyle=PACK;g.fillRect(0,0,W,H);
+ // блики и складки фольги
+ let q=g.createLinearGradient(0,0,W,0);for(const[s,c]of[[0,'#0005'],[.05,'#fff5'],[.13,'#fff1'],[.3,'#fff0'],[.62,'#fff0'],[.86,'#0001'],[.95,'#0004'],[1,'#0006']])q.addColorStop(s,c);
+ art(g,W/2,H*.585,W*.35);
+ g.fillStyle=ON;g.textAlign='center';g.textBaseline='alphabetic';
+ const z=fit(g,'Предсказания',W*.84,800,'Roboto Flex,sans-serif',99);g.fillText('Предсказания',W/2,H*.265);
+ g.font=`800 ${W*.165}px Roboto Flex,sans-serif`;g.fillText('2027',W/2,H*.885);
+ fit(g,MIX,W*.84,500,'Roboto Flex,sans-serif',W*.044);g.fillText(MIX,W/2,H*.925);
+ g.font=`500 ${W*.056}px Roboto Flex,sans-serif`;g.fillText('Открыть здесь',W/2,T*.76);
+ g.fillStyle=q;g.fillRect(0,0,W,H);
+ for(const[x,y,l,a,o]of[[.12,.2,.3,1.2,.16],[.86,.2,.24,1.9,.14],[.1,.93,.26,-1.2,.14],[.9,.93,.3,-1.95,.15],[.3,.18,.12,1.4,.1],[.7,.18,.14,1.7,.1]]){g.save();g.translate(W*x,H*y);g.rotate(a);const k=H*l,s=g.createLinearGradient(0,-W*.03,0,W*.03);s.addColorStop(0,'#fff0');s.addColorStop(.45,`rgba(255,255,255,${o})`);s.addColorStop(.55,`rgba(0,0,0,${o})`);s.addColorStop(1,'#0000');g.fillStyle=s;g.beginPath();g.moveTo(0,-W*.03);g.lineTo(k,0);g.lineTo(0,W*.03);g.fill();g.restore()}
+ // рифлёные швы
+ for(const y of[0,H*.945]){for(let x=0;x<W;x+=W/52){g.fillStyle='#fff3';g.fillRect(x,y,W/150,H*.055);g.fillStyle='#0003';g.fillRect(x+W/104,y,W/150,H*.055)}g.fillStyle='#0003';g.fillRect(0,y?y-1.5:H*.055,W,1.5)}
+ g.setLineDash([W*.022,W*.016]);g.strokeStyle=ON;g.globalAlpha=.75;g.lineWidth=1.6;g.beginPath();g.moveTo(0,T);g.lineTo(W,T);g.stroke();g.restore();
+ g.globalCompositeOperation='destination-out';for(const s of[0,1]){g.beginPath();g.moveTo(s*W,T-H*.012);g.lineTo(s?W*.972:W*.028,T);g.lineTo(s*W,T+H*.012);g.fill()}
+ // рубашка карточки
+ const[rc,k]=mk(CW,CH);side[1]=rc;k.strokeStyle=PACK;k.lineWidth=3;k.beginPath();k.roundRect(CW*.055,CW*.055,CW*.89,CH-CW*.11,CW*.045);k.stroke();
+ k.save();k.clip();for(let y=0;y<9;y++)for(let x=0;x<6;x++)star(k,CW*(.1+x*.17+(y%2)*.085),CH*(.08+y*.105),CW*.045,PACK);k.restore();disc(k,CW/2,CH/2,CW*.32,PACK);art(k,CW/2,CH/2,CW*.22);
+ [side[2],k0]=mk(CW,CH);k0.beginPath();k0.roundRect(0,0,CW,CH,CW*.07);k0.fill();mask[0]=mk(CW,CH);foil(mask[0][1],CW,CH,true);mask[1]=mk(CW,CH);{const q=mask[1][1];q.beginPath();q.roundRect(CW*.055,CW*.055,CW*.89,CH-CW*.11,CW*.045);q.lineWidth=3;q.stroke();q.save();q.clip();for(let i=0;i<54;i++)star(q,CW*(.1+i%6*.17+((i/6|0)%2)*.085),CH*(.08+(i/6|0)*.105),CW*.045,'#000');q.restore();q.globalCompositeOperation='destination-out';disc(q,CW/2,CH/2,CW*.32,'#000')}
+ foilTiles();sprites();tearLine();if(phase!=='idle')face();
+
+}
+
+/* ───── Звук: всё синтезируется, файлов нет ───── */
+let ac,noise,gain,mute=false;
+function audio(){if(ac||mute)return;try{ac=new(window.AudioContext||webkitAudioContext)();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()<.12?1:.25);
+ noise=ac.createBufferSource();noise.buffer=b;noise.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.6;gain=ac.createGain();gain.gain.value=0;noise.connect(f).connect(gain).connect(ac.destination);noise.start()}catch{ac=null}}
+function rip(v){if(ac)gain.gain.setTargetAtTime(mute?0:Math.min(.5,v),ac.currentTime,.015)}
+function chime(rare){if(!ac||mute)return;(rare?[523,659,784,988,1319,1568]:[523,659,784,1047]).forEach((q,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.075;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+.8);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.85)})}
+
+/* ───── Частицы: курсоры, якоря, рамки, звёзды ───── */
+const COL=['#ff4f7b','#2f8fe0','#ffd53d','#1f9d55','#ffffff','#8a5cff','#f4471c'];
+function bit(x,y,a,v){bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(0,TAU),w:rnd(-5,5),f:rnd(0,TAU),fw:rnd(3,9),s:rnd(6,12),k:Math.floor(rnd(0,6)),c:Math.floor(rnd(0,COL.length)),d:rnd(.8,1.5)})}
+function drawBit(c,b){c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(1,Math.cos(b.f));const s=b.s;c.fillStyle=c.strokeStyle=b.c;c.lineWidth=2;
+ if(b.k===0)cursor(c,-s*.6,-s*.6,s*1.7,b.c);else if(b.k===1){c.strokeRect(-s*.6,-s*.6,s*1.2,s*1.2);for(const x of[-1,1])for(const y of[-1,1])c.fillRect(x*s*.6-2.5,y*s*.6-2.5,5,5)}
+ else if(b.k===2){c.beginPath();c.moveTo(-s,0);c.lineTo(s,0);c.stroke();disc(c,-s,0,3,b.c);disc(c,s,0,3,b.c);c.fillRect(-3.5,-3.5,7,7)}
+ else if(b.k===3)star(c,0,0,s,b.c);else if(b.k===4)disc(c,0,0,s*.55,b.c);else c.fillRect(-s*.7,-s*.35,s*1.4,s*.7);c.restore()}
+
+/* ───── Фонтан комментариев из разрыва ───── */
+const hash=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
+const SAY=['ок','срочно?','+1','а если больше?','созвон?','огонь','поправил','ещё вариант','кто автор?','го','мелочь одна','утвердили','а где макет?','согласовано','на созвоне решим','почти','верни как было','это финал?','вижу','не то','поиграйся','чуть левее','а в тёмной теме?','посмотрю завтра','это нейросеть?','а ИИ не может?'];
+const COUNTS=[28,20,14],TINT=['#ffffff','#ff6b3d','#1f9d55','#8ed2ff','#f8a4c8'];
+function bubble(c,i,r){const s=SAY[(i*7)%SAY.length],col=TINT[i%5],z=r/40;c.font='600 34px Roboto Flex,sans-serif';const w=Math.max(84,c.measureText(s).width+52);if(z){c.scale(z,z);
+ c.fillStyle=col;c.beginPath();c.roundRect(-w/2,-38,w,76,[38,38,38,6]);c.fill();c.fillStyle=col==='#1f9d55'?'#fff':'#1b1009';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,2)}return w}
+/* Комментарии и конфетти рисуются один раз, дальше только копируются */
+let BUB=[],BIT=[];
+function sprites(){
+ const d=Math.min(D,2.5),box=(w,h,f)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);const g=c.getContext('2d');g.scale(d,d);g.translate(w/2,h/2);f(g);return{c,w,h}};
+ BUB=Array.from({length:COUNTS[0]},(_,i)=>{const r=W*.12*(.7+.6*hash(i,2));return box(bubble(fc,i,0)*r/40+2,76*r/40+2,g=>bubble(g,i,r))});
+ BIT=COL.map(c=>[0,1,2,3,4,5].map(k=>box(48,48,g=>drawBit(g,{x:0,y:0,r:0,f:0,s:12,k,c}))))}
+function burst(c,t,tail){
+ const a=dir>0?0:(1-p)*W,b=dir>0?p*W:W,k0=Math.min(1,p*1.3),top=cy-H/2+T,E=vh-top+150,side=Math.min(vw*.62,760),tt=tail>0?Math.min(t,t0+.1):t;
+ // фонтан: взлёт на высоту P, дуга и падение за нижний край
+ const at=(i,u)=>{const h=(i*.618034)%1,P=top*(.45+.75*hash(i,1))*(.4+.6*k0),v=2*P+2*Math.sqrt(P*P+P*E),X=((h-.5)*2*side+dir*(1-p)*side*.35)*(.25+.75*k0);
+  return[lerp(a,b,.12+.76*h)-W/2+X*(1-(1-Math.min(u,1.6)*.6)**2)/.84,T-H/2+H*.04-v*u+v*v/(4*P)*u*u]};
+ const one=(i,u)=>{if(u<=0)return;const[x,y]=at(i,u),k=Math.min(1,.2+u*2.6)*Math.min(1,.15+p*1.5);const q=BUB[i];c.save();c.translate(x,y);c.rotate(Math.sin(t*2+i)*.12);c.drawImage(q.c,-q.w*k/2,-q.h*k/2,q.w*k,q.h*k);c.restore()};
+ const all=[],N=COUNTS[lvl];for(let i=0;i<N;i++)all.push([i,(tt*.32+i/N)%1+tail*1.3]);
+ all.sort((m,n)=>m[1]-n[1]);
+ for(const[i,u]of all)one(i,u);
+ if(tail<.05&&b>a){c.save();c.translate((a+b)/2-W/2,T-H/2);c.scale((b-a)/2,H*.2*k0);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(-1,-1,2,1.04);c.restore()}
+}
+/* Оторванная полоска: узкие ломтики вдоль дуги */
+function curl(c,q,A){
+ const n=Math.max(1,Math.ceil(q*46)),ds=q*W/n;let x=dir>0?q*W:W-q*W,y=T;
+ for(let k=0;k<n;k++){const a=A*((k+.5)/n)**1.25;c.save();c.translate(x-W/2,y-H/2);c.rotate(dir*a);
+  const sx=dir>0?q*W-(k+1)*ds:W-q*W+k*ds,ov=1.2,d0=dir>0?-ds:0;
+  c.drawImage(strip,(PAD+sx-ov)*D,0,(ds+ov*2)*D,strip.height,d0-ov,-T-PAD,ds+ov*2,strip.height/D);
+  c.restore();x-=dir*Math.cos(a)*ds;y-=Math.sin(a)*ds}
+}
+function body(c){
+ const m=dir>0?p*W:W-p*W;c.save();c.beginPath();
+ if(p<=0)c.rect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+ else{const a=dir>0?0:m,b=dir>0?m:W;
+  c.moveTo(-PAD,H+PAD);if(dir>0)c.lineTo(-PAD,jagAt(0));else{c.lineTo(-PAD,-PAD);c.lineTo(m,-PAD)}
+  for(let i=0;i<=50;i++){const x=lerp(a,b,i/50);c.lineTo(x,jagAt(x))}
+  if(dir>0&&p<1){c.lineTo(m,-PAD);c.lineTo(W+PAD,-PAD)}else c.lineTo(W+PAD,dir>0?jagAt(W):jagAt(W));c.lineTo(W+PAD,H+PAD)}
+ c.closePath();c.clip();c.drawImage(full,-PAD,-PAD,W+PAD*2,H+PAD*2);c.restore();
+ if(p>0){const a=dir>0?0:m,b=dir>0?m:W;c.strokeStyle='#fff';c.lineWidth=2.5;c.lineJoin='round';c.beginPath();for(let i=0;i<=50;i++){const x=lerp(a,b,i/50);c.lineTo(x,jagAt(x)+1)}c.stroke()}
+}
+
+/* ───── Вращение карточки: тянем, отпускаем, доезжает по инерции лицом вперёд ───── */
+let yaw=0,pit=0,vy=0,vp=0,aim=0,grab=null;
+$('tilt').onpointerdown=e=>{if(phase!=='done')return;grab={x:e.clientX,y:e.clientY,t:performance.now()};vy=vp=0;$('tilt').setPointerCapture(e.pointerId)};
+$('tilt').onpointermove=e=>{if(!grab)return;const n=performance.now(),dt=Math.max(.008,(n-grab.t)/1000),dx=(e.clientX-grab.x)*.55,dy=-(e.clientY-grab.y)*.3;yaw+=dx;pit=clamp(pit+dy,-38,38);vy=lerp(vy,dx/dt,.4);vp=0;grab={x:e.clientX,y:e.clientY,t:n}};
+$('tilt').onpointerup=$('tilt').onpointercancel=e=>{if(!grab)return;if(performance.now()-grab.t>90)vy=0;grab=null;vy=clamp(vy,-1500,1500);aim=Math.round((yaw+vy*.32)/360)*360;if(e.pointerType!=='mouse')px=py=0};
+function spin(dt){if(grab)return;if(calm){yaw=aim;pit=0;return}vy+=((aim-yaw)*26-vy*6.5)*dt;yaw+=vy*dt;vp+=(-pit*60-vp*10)*dt;pit+=vp*dt}
+
+/* ───── Кадр ───── */
+// На сенсорном экране карточка в покое стоит ровно и точно по пикселям, иначе текст мылится. Перелив при этом идёт сам
+const touchy=matchMedia('(hover:none)').matches,snap=v=>Math.round(v*D)/D;
+function place(x,y,s,r,flip,tiltX=0,tiltY=0){
+ card.style.transform=`translate3d(${snap(x-CW/2)}px,${snap(y-CH/2)}px,0)`+(r||s!==1?` rotate(${r}rad) scale(${s})`:'');const a=flip+tiltY,f=Math.cos(a*Math.PI/180)<0,v=$(f?'ff':'fb').style;
+ // поворачиваем сразу холст, без общего 3D-контейнера: внутри него браузер мылит картинку
+ const ra=a+(f?180:0),flat=Math.abs(ra-Math.round(ra/360)*360)<.08&&Math.abs(tiltX)<.08;v.transform=flat?'none':`perspective(1100px) rotateX(${tiltX}deg) rotateY(${ra}deg)`;v.visibility='inherit';$(f?'fb':'ff').style.visibility='hidden';shine(touchy&&phase==='done'?a+Math.sin(last*.9)*11:a,tiltX)}
+/* Перелив: готовая радужная плитка сдвигается по углу и обрезается маской из звёзд. Рисуем только видимую сторону */
+const RB=['#ff4f9a','#ffb03d','#fff36b','#5cffa8','#4fd8ff','#8f7bff','#ff4f9a'],mask=[],side=[];let k0,tiles=[],glare,per=1,seenA=1e9,seenF=-1;
+function foilTiles(){
+ const G=1.5*(.906*CW+.423*CH),k=.25;per=G/.906;tiles=[RB,['#ff5fa226','#ff5fa28c','#ffe45c8c','#5cffb18c','#5cc8ff8c','#b98cff8c','#ff5fa226']].map(col=>{const c=document.createElement('canvas');c.width=Math.ceil((CW+per)*k);c.height=Math.ceil(CH*k);const g=c.getContext('2d');g.scale(k,k);const n=3,l=g.createLinearGradient(0,0,.906*G*n,.423*G*n);for(let a=0;a<n;a++)col.forEach((q,i)=>l.addColorStop(Math.min(1,(a+i/6)/n),q));g.fillStyle=l;g.fillRect(0,0,CW+per+9,CH+9);return c});
+ glare=document.createElement('canvas');glare.width=Math.ceil(CW*k);glare.height=Math.ceil(CH*k);{const g=glare.getContext('2d');g.scale(k,k);g.transform(1,0,-.27,1,CH*.27,0);const l=g.createLinearGradient(0,0,CW*.45,0);l.addColorStop(0,'#fff0');l.addColorStop(.5,'#ffffff55');l.addColorStop(1,'#fff0');g.fillStyle=l;g.fillRect(0,0,CW*.45,CH)}
+ for(const i of['ff','fb']){$(i).width=CW*FQ;$(i).height=CH*FQ}seenA=1e9}
+function shine(a,b){
+ const front=Math.cos(a*Math.PI/180)<0?0:1,S=a*2.5+b*1.5;if(front===seenF&&Math.abs(S-seenA)<.25)return;seenA=S;seenF=front;
+ const w=((a+90)%180+180)%180-90,g=$(front?'fb':'ff').getContext('2d'),x=((S/150*per)%per+per)%per-per;
+ g.setTransform(FQ,0,0,FQ,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,CW,CH);g.globalAlpha=.5+.5*Math.min(1,Math.hypot(w,b)/22);g.drawImage(tiles[0],x,0,CW+per,CH);
+ g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(mask[front][0],0,0,CW,CH);
+ if(!front&&card.classList.contains('rare')){g.globalCompositeOperation='destination-over';g.drawImage(tiles[1],x,0,CW+per,CH)}
+ g.globalCompositeOperation='destination-over';if(front)g.drawImage(side[1],0,0,CW,CH);g.fillStyle=front?ON:PACK;g.fillRect(0,0,CW,CH);
+ g.globalCompositeOperation='source-over';g.drawImage(glare,CW*(.25-w/30),0,CW,CH);if(!front&&side[0])g.drawImage(side[0],0,0,CW,CH);
+ g.globalCompositeOperation='destination-in';g.drawImage(side[2],0,0,CW,CH)}
+/* Рисунок и текст лицевой стороны: один раз на карточку, в плотности экрана */
+function face(){
+ const[c,g]=mk(CW,CH),pad=CW*.075,w=CW-pad*2,as=CW*.54,f=clamp(CW*.045,10,14);art(g,CW/2,pad+as/2,as*.47);
+ g.fillStyle=ON;g.textBaseline='alphabetic';g.font=`500 ${f}px Roboto Flex,sans-serif`;g.fillText($('kind').textContent,pad,CH-pad);g.textAlign='right';g.fillText($('num').textContent,CW-pad,CH-pad);g.textAlign='left';
+ const words=nb(LIST[pick]).split(' '),wrap=m=>{const L=[];let l='';for(const x of words){const n=l?l+' '+x:x;if(l&&g.measureText(n).width>m){L.push(l);l=x}else l=n}L.push(l);return L};
+ const y0=pad+as,y1=CH-pad-f*1.6;let z=CW*.08,L;for(;;z*=.95){g.font=`700 ${z}px Roboto Flex,sans-serif`;L=wrap(w);if(L.length*z*1.1<=y1-y0&&L.every(l=>g.measureText(l).width<=w+1)||z<8)break}
+ let a=w*.4,b=w;for(let i=0;i<9;i++){const m=(a+b)/2;wrap(m).length>L.length||wrap(m).some(l=>g.measureText(l).width>m)?a=m:b=m}L=wrap(b); // ровняем длину строк
+ const h=L.length*z*1.1;g.textAlign='center';L.forEach((l,i)=>g.fillText(l,CW/2,(y0+y1-h)/2+z*(.9+i*1.1)));g.textAlign='left';
+ if(card.classList.contains('rare')){g.strokeStyle='#ffe45c';g.lineWidth=10;g.beginPath();g.roundRect(0,0,CW,CH,CW*.07);g.stroke()}
+ side[0]=c;seenA=1e9}
+const kc=$('pack').getContext('2d');let drawnP=-1,norm=17,rest=false,rear=true,slow=0,prev=0;
+/* Если кадры стабильно не успевают, снижаем чёткость холстов и число комментариев */
+function watch(now){const d=now-prev;prev=now;if(d>250)return;
+ // norm — обычный шаг кадра: в режиме энергосбережения айфон сам держит 30 кадров, это не тормоза
+ norm=Math.min(40,lerp(norm,d,d<norm?.3:.02));if(!(p>0)||lvl>1)return;slow=clamp(slow+(d>Math.max(23,norm*1.35)?1:-.6),0,40);if(slow>=18){slow=0;lvl++;quality();foilTiles()}}
+function frame(now){watch(now);
+ requestAnimationFrame(frame);step(now/1000)}
+function step(t){
+ const dt=Math.min(.034,t-last||0);last=t;
+ tx=lerp(tx,px,1-Math.exp(-dt*7));ty=lerp(ty,py,1-Math.exp(-dt*7));
+ // когда пакетик улетел и конфетти упало, большие холсты выключаются совсем
+ const still=phase==='done'&&!bits.length&&!flying&&t-t0>1.4,deep=p>0&&!(phase!=='tear'&&t-t0>1.3);if(still!==rest){rest=still;$('front').style.display=still?'none':''}if(deep!==rear){rear=deep;$('back').style.display=deep?'':'none'}
+ if(!still)for(const c of deep?[bc,fc]:[fc]){c.setTransform(Q,0,0,Q,0,0);c.clearRect(0,0,vw,vh)}
+ if(phase==='idle'||phase==='tear'){
+  if(auto)goal=Math.min(1,goal+dt*1.5);
+  const o=p;p=Math.max(p,lerp(p,goal,1-Math.exp(-dt*(auto?18:26))));if(goal>=1&&p>.985)p=1;
+  const v=(p-o)/Math.max(dt,.001);rip(v*.22);
+  if(p-o>.002){const x=cx-W/2+(dir>0?p*W:W-p*W);if(Math.random()<.75)bit(x,cy-H/2+T,rnd(-2.4,-.7),rnd(120,420))}
+  if(p>=1)open(t);
+ }
+ const e=t-t0,opened=phase==='open'||phase==='done',s0=W*.86/CW;
+ const float=calm?0:Math.sin(t*1.7)*5,shake=phase==='tear'&&p<1?Math.sin(t*70)*p*2.2:0;
+ const drop=opened?seg(e,.5,1.25)**2*(vh*.5+H):0,X=cx+shake,Y=cy+float+drop,rot=opened?drop*.0004*dir:tx*.03;
+ // задний слой: тень, лучи, задняя стенка
+ const live0=drop<vh&&!rest&&!(opened&&e>1.3);$('pack').style.visibility=live0?'':'hidden';
+ if(live0){
+  const sh=deep?bc:fc;sh.save();sh.globalAlpha=.16*(1-seg(e,.5,.9)*(opened?1:0));sh.fillStyle='#1b1009';sh.beginPath();sh.ellipse(cx,cy+H/2+30,W*(.42-float*.004),9,0,0,TAU);sh.fill();sh.restore();
+  for(const c of[bc,fc]){c.save();c.translate(X,Y);c.rotate(rot);c.transform(1-Math.abs(tx)*.03,tx*.035,0,1,0,0)}
+  if(p>0){const tail=opened?seg(e,.1,.95):0;if(tail<1&&!calm)burst(bc,t,tail);
+   bc.fillStyle=PACK;const a=dir>0?0:W-p*W;bc.fillRect(a-W/2+1,T-H/2-H*.012,p*W-2,H*.1);bc.fillStyle='#0008';bc.fillRect(a-W/2+1,T-H/2-H*.012,p*W-2,H*.1)}
+  if(drawnP!==p){drawnP=p;kc.setTransform(D,0,0,D,0,0);kc.clearRect(0,0,W+PAD*2,H+PAD*2);kc.translate(PAD,PAD);body(kc)}
+  $('pack').style.transform=`translate3d(${snap(X-W/2-PAD)}px,${snap(Y-H/2-PAD)}px,0)`+(rot||tx?` rotate(${rot}rad) matrix(${1-Math.abs(tx)*.03},${tx*.035},0,1,0,0)`:'');
+  if(p>0&&p<1&&!opened)curl(fc,p,p*1.7);
+  if(p===0&&!calm){const g=(t%2.8)/1.1;if(g<1){const x=lerp(-W/2,W/2,g);star(fc,x,T-H/2,H*.028*Math.sin(g*Math.PI),'#fff')}}
+  bc.restore();fc.restore();
+ }
+ if(flying){flying.vy+=1500*dt;flying.x+=flying.vx*dt;flying.y+=flying.vy*dt;flying.r+=flying.w*dt;if(flying.y<vh+W*2){fc.save();fc.translate(flying.x,flying.y);fc.rotate(flying.r);curl(fc,1,1.7+e*.8);fc.restore()}else flying=null}
+ // карточка
+ const inside=cy+float-H/2+T+CH*s0/2+H*.02;
+ if(p>0&&!opened){card.style.visibility='visible';place(X,inside-p*H*.05,s0,rot,0)}
+ if(opened){
+  spin(dt);const up=calm?1:out(seg(e,0,.6)),set=calm?1:io(seg(e,.6,1.35)),y1=lerp(inside-H*.05,cy-H/2+T-CH*s0*.42,up);
+  if(set>0)card.classList.add('top');
+  const fin=vh*.5-38+(vw<=980&&vh>480&&vh<640?12:0),live=seg(e,1.4,2)*(calm?0:1);
+  place(cx,lerp(y1,fin,set)+(touchy?0:float*.5*live),lerp(s0,1,set),touchy?0:lerp(0,-.02,set),calm?180:180*io(seg(e,.75,1.5)),(grab?0:-ty*9*live)+pit,(grab?0:(tx*13+(touchy?0:Math.sin(t*.9)*5))*live)+yaw);
+  if(!shown&&(calm||e>1.45)){shown=true;phase='done';$('done').classList.add('on');$('stage').classList.add('ready');peek();if(held)held=false}
+ }
+ // конфетти
+ bits=bits.filter(b=>b.y<vh+30);for(const b of bits){b.vy+=620*b.d*dt;b.vx*=1-1.1*dt;if(b.vy>330)b.vy=lerp(b.vy,330*b.d,dt*4);b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.w*dt;b.f+=b.fw*dt;const q=BIT[b.c][b.k],z=b.s/12*48;fc.save();fc.translate(b.x,b.y);fc.rotate(b.r);fc.scale(1,Math.cos(b.f));fc.drawImage(q.c,-z/2,-z/2,z,z);fc.restore()}
+}
+
+/* ───── Сценарий ───── */
+let guest=false,seen=[];try{seen=JSON.parse(localStorage.getItem('fortune27')||'[]').filter(n=>n>0&&n<=TOTAL)}catch{}
+function choose(){const all=LIST.map((_,i)=>i),fresh=all.filter(i=>!seen.includes(i+1)),pool=fresh.length?fresh:all.filter(i=>i!==pick);return pool[Math.floor(Math.random()*pool.length)]}
+// короткие слова не висят в конце строки, тире не начинает строку
+const nb=s=>s.replace(/(^|[\s«])([а-яёa-z]{1,2}) (?=\S)/gi,'$1$2\u00a0').replace(/(^|[\s«\u00a0])([а-яёa-z]{1,2}) (?=\S)/gi,'$1$2\u00a0').replace(/ —/g,'\u00a0—');
+function fill(){const n=pick+1,rare=RARE.includes(n);card.classList.toggle('rare',rare);$('txt').textContent=nb(LIST[pick]).replace(/-/g,'-\u2060');$('kind').textContent=rare?'Редкое':'2027';$('num').textContent=`${n} из ${TOTAL}`;face();return[n,rare]}
+function begin(d){if(phase!=='idle')return;phase='tear';dir=d;pick=choose();$('stage').classList.add('quiet')}
+function open(t){
+ phase='open';t0=t;p=1;auto=false;rip(0);const[n,rare]=fill();if(!guest&&!seen.includes(n))seen.push(n);try{localStorage.setItem('fortune27',JSON.stringify(seen))}catch{}
+ $('again').textContent=guest?'Открыть свою':'Открыть ещё одну';$('got').textContent=guest?'Это предсказание тебе прислали':seen.length>=TOTAL?`Собраны все ${TOTAL}. Год точно твой`:'';
+ btn.style.display='none';card.style.visibility='visible';chime(rare);try{navigator.vibrate?.(rare?[20,40,60]:25)}catch{}
+ if(!calm){flying={x:cx,y:cy,vx:dir*260,vy:-620,r:0,w:dir*2.4};for(let i=0;i<(rare?130:85);i++)bit(cx+rnd(-W/2,W/2),cy-H/2+T,rnd(-2.5,-.64),rnd(300,1150))}
+}
+function reset(){phase='idle';p=goal=0;auto=held=shown=false;flying=null;yaw=pit=vy=vp=aim=0;grab=null;card.classList.remove('top','rare');card.style.visibility='hidden';$('done').classList.remove('on');$('stage').classList.remove('quiet','ready');btn.style.display='';panel(false);if(guest){guest=false;try{history.replaceState(null,'',location.pathname+location.search)}catch{}}tearLine()}
+let sx=0,moved=0,base=0;
+btn.onpointerdown=e=>{if(auto||phase==='open')return;audio();ac?.resume?.();held=true;moved=0;sx=e.clientX;base=goal;btn.setPointerCapture(e.pointerId)};
+btn.onpointermove=e=>{if(!held||auto)return;const dx=e.clientX-sx;moved=Math.max(moved,Math.abs(dx));if(phase==='idle'&&moved>6)begin(dx>0?1:-1);if(phase==='tear')goal=clamp(Math.max(goal,base+dx*dir/(W*.92)))};
+btn.onpointerup=btn.onpointercancel=e=>{if(!held)return;held=false;if(e.type==='pointerup'&&moved<=6){begin(sx>cx?-1:1);auto=true}else if(goal>.62)auto=true};
+btn.onclick=e=>{if(e.detail===0&&(phase==='idle'||phase==='tear')){audio();ac?.resume?.();begin(1);auto=true}};
+addEventListener('pointermove',e=>{if(touchy||e.pointerType==='touch')return;px=clamp(e.clientX/vw*2-1,-1,1);py=clamp(e.clientY/vh*2-1,-1,1)});
+$('again').onclick=()=>{reset();btn.focus({preventScroll:true})};
+$('snd').onclick=()=>{mute=!mute;$('snd').setAttribute('aria-pressed',!mute);if(mute)rip(0)};
+/* ───── Поделиться. Ссылка ведёт на сам проект, чтобы друг порвал свой пакетик. Адрес вида #n-17 по-прежнему открывает конкретную карточку ───── */
+const HOME=window.claude?'https://claude.ai/artifact/PfDtMpuTE5bigzzihwus14':location.origin+location.pathname.replace(/index\.html$/,'');
+const say=()=>`Моё предсказание на 2027: ${LIST[pick]}`,link=()=>HOME;
+const NET=[['Телеграм',(t,u)=>`https://t.me/share/url?url=${u}&text=${t}`],['Вотсап',(t,u)=>`https://wa.me/?text=${t}%0A${u}`],['Линкедин',(t,u)=>`https://www.linkedin.com/feed/?shareActive=true&text=${t}%0A${u}`]];
+function panel(on){$('panel').hidden=!on;$('dim').classList.toggle('on',on);$('done').style.opacity=on?0:'';$('share').setAttribute('aria-expanded',on);if(on){const t=encodeURIComponent(say()),u=encodeURIComponent(link());$('copy').textContent='Скопировать ссылку';$('nets').innerHTML=NET.map(([n,f])=>`<a href="${f(t,u)}" target="_blank" rel="noopener">${n}</a>`).join('')}}
+$('share').onclick=async()=>{
+ // на своём хостинге телефон сразу открывает системное меню с картинкой
+ if(!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([await story()],NAME,{type:'image/png'}),d={files:[file],text:say()+'\n'+link()};if(navigator.canShare(d)){await navigator.share(d);return}}catch(e){if(e.name==='AbortError')return}}
+ panel(true);$('nets').firstChild.focus({preventScroll:true})};
+$('dim').onclick=$('close').onclick=()=>{panel(false);$('share').focus({preventScroll:true})};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('shot').hidden)$('shot').hidden=true;else if(!$('panel').hidden){panel(false);$('share').focus()}}});
+/* Подпись автора сама выглядывает один раз, когда открылась первая карточка */
+let peeked=false;
+function peek(){if(peeked)return;peeked=true;setTimeout(()=>{$('by').classList.add('hi');setTimeout(()=>$('by').classList.remove('hi'),3500)},700)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('copy').textContent='Ссылка скопирована'}catch{$('copy').textContent='Не получилось скопировать'}};
+
+/* ───── Картинка для сторис 1080×1920 ───── */
+function story(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');g.fillStyle=BG;g.fillRect(0,0,1080,1920);
+ for(let i=0;i<70;i++){const y=rnd(20,1900);if(y>110&&y<290||y>1640&&y<1760)continue;drawBit(g,{x:rnd(20,1060),y,r:rnd(0,6),f:rnd(-.7,.7),s:rnd(14,26),k:i%6,c:COL[i%COL.length]})}
+ g.translate(540,960);g.rotate(-.025);g.fillStyle=PACK;g.beginPath();g.roundRect(-430,-610,860,1220,60);g.fill();if(card.classList.contains('rare')){g.strokeStyle='#ffe45c';g.lineWidth=14;g.stroke()}
+ {const[m,q]=(()=>{const m=document.createElement('canvas');m.width=860;m.height=1220;return[m,m.getContext('2d')]})();foil(q,860,1220,true);q.globalCompositeOperation='source-in';const l=q.createLinearGradient(0,0,860,1220);['#ff4f9a','#ffb03d','#fff36b','#5cffa8','#4fd8ff','#8f7bff','#ff4f9a'].forEach((c,i)=>l.addColorStop(i/6,c));q.fillStyle=l;q.fillRect(0,0,860,1220);g.drawImage(m,-430,-610)}
+ art(g,0,-290,240);g.fillStyle=ON;g.font='700 66px Roboto Flex,sans-serif';g.textBaseline='alphabetic';const L=[];let l='';for(const w of nb(LIST[pick]).split(' ')){if(l&&g.measureText(l+' '+w).width>730){L.push(l);l=w}else l=l?l+' '+w:w}L.push(l);
+ g.textAlign='center';L.forEach((s,i)=>g.fillText(s,0,250-(L.length-1)*36+i*72));g.textAlign='left';g.font='500 32px Roboto Flex,sans-serif';g.fillText($('kind').textContent,-365,545);g.textAlign='right';g.fillText($('num').textContent,365,545);g.rotate(.025);g.textAlign='center';g.fillStyle='#1b1009';g.font='800 56px Roboto Flex,sans-serif';g.fillText('Предсказание на 2027',0,-760);g.font='700 40px Roboto Flex,sans-serif';g.fillText('@product_weekday',0,752);
+ return new Promise(r=>c.toBlob(r,'image/png'))}
+let saver=null;const NAME='predskazanie-2027.png';
+if(window.claude?.use)claude.use('downloads').then(d=>{if(d)saver=b=>d.save({filename:NAME,data:b})}).catch(()=>{});
+else saver=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=NAME;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+// где скачивание недоступно, показываем картинку: на телефоне её можно сохранить долгим нажатием
+$('save').onclick=async()=>{const b=await story();if(saver){try{await saver(b)}catch{}return}URL.revokeObjectURL($('simg').src);$('simg').src=URL.createObjectURL(b);$('shot').hidden=false;$('sx').focus()};
+$('sx').onclick=()=>{$('shot').hidden=true;$('save').focus()};
+
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({pick,guest,done:phase==='done'}));
+const show=(i,g)=>{pick=i;guest=g;begin(1);pick=i;open(performance.now()/1000);bits=[];flying=null;t0-=3};
+const start=d=>{size();const m=+(/^#n-(\d+)$/.exec(location.hash)||[])[1];if(d?.done&&LIST[d.pick])show(d.pick,!!d.guest);else if(LIST[m-1])show(m-1,true)};
+hot?.ready?hot.ready(start):start(hot?.data);
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if($('stage').clientWidth!==vw||$('stage').clientHeight!==vh)size()},120)}).observe($('stage'));
+document.fonts?.load&&Promise.all(['800 20px Roboto Flex','700 20px Roboto Flex','600 20px Roboto Flex','500 20px Roboto Flex'].map(s=>document.fonts.load(s,'Прa1«№'))).then(()=>{if(phase==='idle')render();else if(side[0])face()});
+requestAnimationFrame(frame);
+}
+</script></body></html>
